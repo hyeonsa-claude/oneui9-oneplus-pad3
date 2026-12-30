@@ -235,3 +235,8 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - 처리 속도 설정은 `enhanced_processing` 0/1/2. 최저 속도만 올리고 최고 속도와 발열 제어는 건드리지 않는다
 - 돌비 조율 파일은 삼성 vendor에만 있다. `libprofileparamstorage.so`의 경로를 같은 길이로 바꿔 system_ext에서 읽게 했다. 측정은 `dolbytest.sh`(스피커 임시 잠금) 뒤 `dolbyui.sh`, `dolbyloud.sh`. 매개변수만 보내면 켜지지 않으니 삼성 화면의 스위치를 쓴다. 잠금은 재시작하면 풀린다
 - 에어 액션(`spen_air_action`)은 삼성 S펜 전용. 켜져 있으면 AirCommand가 S펜을 끝없이 검색한다. `settings put system spen_air_action 0`이면 바로 멈추고 유지된다. 앱을 force-stop하지 말 것(멈춤 상태가 되어 `pm unstop`이 필요). 배포본에서는 floating_feature의 `SUPPORT_BLE_SPEN`을 빼는 것이 후보(미시험)
+
+## 전체 로그 점검 (2026-12-31)
+- 루트 없는 최종본의 bugreport에는 커널 로그가 앞부분만 들어 있다. 전체는 `swapfinal.sh finaldbg system_ext` -> `q.sh`로 dmesg -> `kshape.py` -> `swapfinal.sh final system_ext`(데이터 유지). swapfinal에는 120초 가까이 주고 도중에 끊지 말 것
+- 화면 자동 점검 때는 오류 창을 숨겨야 한다(`hide_error_dialogs`). 결과의 창 이름이 모두 같은 앱 이름뿐이면 점검이 막힌 것이다
+- 순정에서도 나는 커널 메시지: BPF Invalid name_offset, touchpanel/novatek 재시도, aw882xx 기본값, OPLUS_CHG, spmi WARNING, 1단계 fsck.f2fs 없음, 시험용 모듈 로드
