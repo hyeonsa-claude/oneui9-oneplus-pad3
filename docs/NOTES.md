@@ -239,4 +239,4 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 ## 전체 로그 점검 (2026-12-31)
 - 루트 없는 최종본의 bugreport에는 커널 로그가 앞부분만 들어 있다. 전체는 `swapfinal.sh finaldbg system_ext` -> `q.sh`로 dmesg -> `kshape.py` -> `swapfinal.sh final system_ext`(데이터 유지). swapfinal에는 120초 가까이 주고 도중에 끊지 말 것
 - 화면 자동 점검 때는 오류 창을 숨겨야 한다(`hide_error_dialogs`). 결과의 창 이름이 모두 같은 앱 이름뿐이면 점검이 막힌 것이다
-- 순정에서도 나는 커널 메시지: BPF Invalid name_offset, touchpanel/novatek 재시도, aw882xx 기본값, OPLUS_CHG, spmi WARNING, 1단계 fsck.f2fs 없음, 시험용 모듈 로드
+- 순정 그대로인 커널과 드라이버가 내는 메시지(순정 부팅 로그와 직접 비교하지는 않음): BPF Invalid name_offset, touchpanel/novatek 재시도, aw882xx 기본값, OPLUS_CHG, spmi WARNING, 1단계 fsck.f2fs 없음, 시험용 모듈 로드
