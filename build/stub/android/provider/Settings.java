@@ -1,0 +1,2 @@
+package android.provider;
+public final class Settings { public static final class System { public static android.net.Uri getUriFor(String n) { return null; } public static int getIntForUser(android.content.ContentResolver r, String n, int d, int user) { return 0; } } public static final class Global { public static android.net.Uri getUriFor(String n) { return null; } public static int getInt(android.content.ContentResolver r, String n, int d) { return 0; } } }

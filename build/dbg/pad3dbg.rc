@@ -1,0 +1,32 @@
+# TEST BUILDS ONLY: early USB serial log and hang watchdog
+on early-init
+    start pad3dog
+
+on init
+    start pad3dbg
+
+on post-fs-data
+    setprop pad3.stage postfsdata
+
+on zygote-start
+    setprop pad3.stage zygote
+
+on early-boot
+    setprop pad3.stage earlyboot
+
+on boot
+    setprop pad3.stage boot
+
+service pad3dbg /system/bin/sh /system_ext/bin/pad3dbg.sh log
+    user root
+    group root system log readproc
+    seclabel u:r:pad3dbg:s0
+    disabled
+    oneshot
+
+service pad3dog /system/bin/sh /system_ext/bin/pad3dbg.sh dog
+    user root
+    group root system log readproc
+    seclabel u:r:pad3dbg:s0
+    disabled
+    oneshot

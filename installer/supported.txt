@@ -1,0 +1,2 @@
+# OnePlus Pad 3 (OPD2415) with firmware OPD2415_17.0.0.103(EX01): vendor fingerprint | vendor size | odm size
+oplus/ossi/ossi:15/AP3A.240617.008/1793807313517:user/release-keys|0x21276000|0x3AC7B000

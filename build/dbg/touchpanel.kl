@@ -1,0 +1,2 @@
+# double tap on the sleeping screen is reported as F4 by this panel
+key 62   WAKEUP

@@ -1,0 +1,10 @@
+# TEST BUILDS ONLY: do not let the crash checker reboot while debugging
+service bootchecker /system/bin/true
+    override
+    disabled
+    oneshot
+# no power-on sound while speaker levels are still being checked with the user
+service powersnd /system/bin/true
+    override
+    disabled
+    oneshot

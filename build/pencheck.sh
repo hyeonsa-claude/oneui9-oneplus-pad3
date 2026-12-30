@@ -1,0 +1,4 @@
+# pencheck.sh: pen pairing / relay state in One UI
+export MSYS_NO_PATHCONV=1; A=./tools/platform-tools-dl/platform-tools/adb.exe
+$A shell 'logcat -d | grep -E "Pad3Pen|broadcastBond|smp_proc_pair|PairingRequest" | grep -v adbd | sed -E "s/([0-9A-Fa-f]{2}:){4}/XX:XX:XX:XX:/g" | cut -c1-190 | tail -30; echo "crashes $(logcat -b crash -d | grep -cE "Process:|>>> ")"; logcat -d | grep "avc: *denied" | grep -E "touch|sysfs|system_server" | tail -5 | cut -c1-220; dumpsys bluetooth_manager | grep -iE "Bonded devices|stylo" | sed -E "s/([0-9A-Fa-f]{2}:){4}/XX:XX:XX:XX:/g" | head -4; dumpsys input | grep -iE "Device [0-9-]+:.*(stylo|pen)"; dumpsys window | grep mCurrentFocus; date'
+echo 'D=/sys/devices/virtual/oplus_wireless/pencil; echo "attached $(cat $D/present) pen battery $(cat $D/rx_soc) mA $(cat $D/tx_current) panel $(cat /proc/touchpanel/pencil_connected)"' | bash scripts/q.sh 6

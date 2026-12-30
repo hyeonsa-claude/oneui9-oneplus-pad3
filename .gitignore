@@ -1,0 +1,12 @@
+*.img
+*.zip
+*.apk
+*.jar
+*.odex
+*.vdex
+*.art
+*.pem
+*.pub
+*.log
+*.so
+*.dex

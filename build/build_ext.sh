@@ -1,0 +1,79 @@
+# Rebuild only system_ext and emit the changed tail of the DSU zip. Usage: build_ext.sh <scripts> <n>
+set -eu
+R=$1; N=$2; cd /root/port; W=img; X=s/system_ext; OUT=/mnt/d/oneui_port/build$N; mkdir -p $OUT
+put(){ mkdir -p $(dirname $X/$2); cp $1 $X/$2; case $2 in *.so|*.jar|*.apk|*.odex|*.vdex|*.art) ;; *) sed -i 's/\r$//' $X/$2;; esac; chown $3 $X/$2; chmod $4 $X/$2; setfattr -n security.selinux -v "u:object_r:$5:s0" $X/$2; }
+for f in pad3.rc pad3usb.rc pad3test.rc pad3dbg.rc; do put $R/dbg/$f etc/init/$f 0:0 644 system_file; done
+put $R/dbg/pad3dbg.sh bin/pad3dbg.sh 0:2000 755 system_file; sh -n $X/bin/pad3dbg.sh
+put out/libc_zero.so lib64/pad3/libc.so 0:0 644 system_lib_file
+setfattr -n security.selinux -v u:object_r:system_lib_file:s0 $X/lib64/pad3; chmod 755 $X/lib64/pad3
+put out/services.jar pad3/services.jar 0:0 644 system_file
+setfattr -n security.selinux -v u:object_r:system_file:s0 $X/pad3; chmod 755 $X/pad3
+mkdir -p $X/pad3/syslib; ln -sfn /system_dlkm/lib/modules $X/pad3/syslib/modules
+for f in $X/pad3/syslib $X/pad3/syslib/modules; do setfattr -h -n security.selinux -v u:object_r:system_lib_file:s0 $f; done
+python3 -I $R/amc.py o/odm/etc/audio/audio_module_config_primary.xml out/amc.xml; ! grep -qE 'spatializer|INT_24_BIT' out/amc.xml
+sed -E '/aw_dev_[0-9]_switch/s/value="Enable"/value="Disable"/' o/odm/etc/mixer_paths.xml > out/mixer_paths.xml; ! grep -qE 'aw_dev_[0-9]_switch" value="Enable"' out/mixer_paths.xml
+# speakers are unlocked only after spkall.sh passed and wrote this file
+[ ! -f $R/dbg/speakers_ok ] || cp o/odm/etc/mixer_paths.xml out/mixer_paths.xml
+put out/mixer_paths.xml pad3/mixer_paths.xml 0:0 644 vendor_configs_file
+put $R/../downloads/camera-feature.xml pad3/camera-feature.xml 0:0 644 system_file
+cp out/cam.apk $X/pad3/cam.apk; chown 0:0 $X/pad3/cam.apk; chmod 644 $X/pad3/cam.apk; setfattr -n security.selinux -v u:object_r:system_file:s0 $X/pad3/cam.apk
+FC=$X/etc/selinux/system_ext_file_contexts; grep -q themecenter $FC || printf '\n/data/overlays(/.*)? u:object_r:themecenter_data_file:s0\n/data/overlays/jsonfiles(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n/data/overlays/preferences(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n' >> $FC
+mkdir -p out/pw $X/pad3/sku_sun; python3 -I $1/pwmerge.py . out/pw
+for f in passwd group; do put out/pw/$f pad3/$f 0:0 644 vendor_configs_file; done
+setfattr -h -n security.selinux -v u:object_r:vendor_configs_file:s0 $X/pad3/sku_sun
+for f in o/vendor/etc/audio/sku_sun/*; do put $f pad3/sku_sun/$(basename $f) 0:0 644 vendor_configs_file; done
+put s/system/system/etc/audio_effects.xml pad3/sku_sun/audio_effects_sec.xml 0:0 644 vendor_configs_file
+python3 -I $1/patch_apk.py s/system/system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk out/sdhms.apk 'Lj5/d4;->X([I)V' 'Lj5/d4;->Y([I)V' 'Lj5/d4;->h0([I)V' 'Lj5/d4;->s0()V' 'Lj5/d4;->t0()V' 'Lj5/d4;->n(Z)V' 'Lj5/d4;->I(I)V' 'Lj5/d4;->j0(III)V' 'Lj5/x3;->b(Le2/f;)V'
+put out/sdhms.apk pad3/sdhms.apk 0:0 644 system_file
+put out/amc.xml pad3/audio_module_config_primary.xml 0:0 644 vendor_configs_file
+rm -f $X/pad3/no_feature.xml
+# Dolby: Samsung's processor is in the system image but its tuning file is only in Samsung's vendor image; same length path into this partition
+put s/vendor/etc/dolby/dax-default.xml etc/dolby/default.xml 0:0 644 vendor_configs_file; chmod 755 $X/etc/dolby; setfattr -n security.selinux -v u:object_r:vendor_configs_file:s0 $X/etc/dolby
+python3 -I - s/system/system/lib64/libprofileparamstorage.so out/libprofileparamstorage.so <<'P'
+import sys
+b=open(sys.argv[1],'rb').read(); o,n=b'/vendor/etc/dolby/dax-default.xml',b'/system_ext/etc/dolby/default.xml'
+assert len(o)==len(n) and b.count(o)==1; open(sys.argv[2],'wb').write(b.replace(o,n))
+P
+put out/libprofileparamstorage.so lib64/pad3/libprofileparamstorage.so 0:0 644 system_lib_file
+# compiled files must belong to exactly the jar/apk in this build
+(cd out && md5sum -c $R/../downloads/oat.md5) || { echo "STALE COMPILED FILES: run dexopt.sh again"; exit 1; }
+python3 -I $R/oatsha.py out/services.jar $R/../downloads/services.odex || { echo "STALE COMPILED FILES"; exit 1; }
+for f in services SamsungCamera; do for e in odex vdex; do put $R/../downloads/$f.$e pad3/$f.$e 0:0 644 system_file; done; done
+put $R/../downloads/services.art pad3/services.art 0:0 644 system_file
+for m in -1 0 2048 4096 6144 8192; do e=$m; [ $m = -1 ] && e=4096; echo "/dev/block/zram0 none swap defaults zramsize=$(((8192+e)*1048576))" > out/fstab.zram; put out/fstab.zram pad3/fstab.zram.$m 0:0 644 system_file; done; rm -f $X/pad3/fstab.zram
+put $R/dbg/touchpanel.kl usr/keylayout/touchpanel.kl 0:0 644 system_file
+# the pen also registers a full HID keyboard, which hides the on-screen keyboard; its layout has no letter keys
+put $R/dbg/keylayout/Vendor_22d9_Product_386a.kl usr/keylayout/Vendor_22d9_Product_386a.kl 0:0 644 system_file
+for d in usr usr/keylayout; do chmod 755 $X/$d; setfattr -n security.selinux -v u:object_r:system_file:s0 $X/$d; done
+sed -e '/BIOAUTH_CONFIG_FINGERPRINT_FEATURES/d' -e 's#^</SecFloatingFeatureSet>#    <SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>TRUE</SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>\n&#' s/system/system/etc/floating_feature.xml > out/floating_feature.xml; put out/floating_feature.xml pad3/floating_feature.xml 0:0 644 system_file
+# settings names only OnePlus libraries read; unregistered names made every program log a denied access
+PC=$X/etc/selinux/system_ext_property_contexts; sed -i '/^# pad3 names/,/^# pad3 names end/d' $PC; [ -z "$(tail -c1 $PC)" ] || echo >> $PC
+{ echo '# pad3 names'; for n in persist.sys.oplus.swordfish_zlib ro.oplus.vpp.wechatsr.enable ro.oplus.image.my_engineering.type ro.oplus.audio.aidl_volume ro.sys.engineering.pre ro.build.release_type persist.sys.assert.panic persist.camera.assert.panic vendor.dolby.dap.param.tee; do ! grep -qE "^$n[[:space:]]" s/system/system/etc/selinux/plat_property_contexts o/vendor/etc/selinux/vendor_property_contexts || exit 1; echo "$n u:object_r:build_prop:s0 exact string"; done; echo '# pad3 names end'; } >> $PC
+C=$X/etc/selinux/system_ext_sepolicy.cil
+python3 -I - $C $R/dbg/pad3.cil <<'P'
+import sys,re
+c,n=sys.argv[1:]; s=open(c,encoding='utf8').read(); s=re.sub(r';; pad3 fixes begin.*?;; pad3 fixes end\n','',s,flags=re.S)
+open(c,'w',encoding='utf8',newline='\n').write(s.rstrip()+'\n;; pad3 fixes begin\n'+open(n,encoding='utf8').read().replace('\r','')+';; pad3 fixes end\n')
+P
+# pad3 identity: the system is Galaxy Tab S9 (SM-X710) firmware, but brand/manufacturer/device fell back to OnePlus vendor values
+sed -i '/^# pad3 identity/,/^# pad3 identity end/d' $X/etc/build.prop
+printf '%s\n' '# pad3 identity' ro.product.brand=samsung ro.product.manufacturer=samsung ro.product.model=SM-X710 ro.product.name=gts9wifixx ro.product.device=gts9wifi ro.build.product=gts9wifi '# pad3 identity end' >> $X/etc/build.prop
+S=s/system/system/etc/selinux; P=s/product/etc/selinux; V=202404; M=$X/etc/selinux/mapping
+secilc -m -M true -G -N -c 30 -o out/policy$N -f /dev/null $S/plat_sepolicy.cil $S/mapping/$V.cil $S/mapping/$V.compat.cil $C $M/$V.cil $M/$V.compat.cil $P/product_sepolicy.cil $P/mapping/$V.cil o/vendor/etc/selinux/plat_pub_versioned.cil o/vendor/etc/selinux/vendor_sepolicy.cil
+echo "policy ok"
+bash $R/relabel.sh || { echo "UNLABELED FILES"; exit 1; }
+[ -z "${FAST:-}" ] || { echo "TREE READY"; exit 0; }  # build_final.sh makes the images
+mkfs.erofs -zlz4hc -T1230768000 --mount-point=/system_ext --exclude-path=.done $W/system_ext.img $X > out/mk$N.log 2>&1
+fsck.erofs $W/system_ext.img > /dev/null
+n=$(stat -c %s $W/system_ext.img); size=$(( (n + n/80 + 4194304) / 4096 * 4096 ))
+# same size as the partition already on the tablet, so it can be replaced in place without losing user data (swap.sh)
+keep=1991708672; if [ $size -le $((keep + 4194304)) ] && [ $n -le $((keep - n/100)) ]; then size=$keep; else echo "LARGER THAN INSTALLED PARTITION: full install needed"; fi
+python3 $R/avbtool.py add_hashtree_footer --image $W/system_ext.img --partition_name system_ext --partition_size $size --hash_algorithm sha256 --algorithm SHA256_RSA4096 --key out/test.pem --do_not_generate_fec
+# zip records access times; keep the ones of the copy already on the tablet or the prefix no longer matches
+touch -a -d @1798501601 $W/system.img; touch -a -d @1798501616 $W/product.img
+rm -f $W/*.zip; (cd $W && zip -0 -q t.zip system.img product.img system_ext.img)
+off=$(python3 -I -c "import zipfile;print(zipfile.ZipFile('$W/t.zip').getinfo('system_ext.img').header_offset)")
+tail -c +$((off+1)) $W/t.zip > $OUT/tail.bin; echo $off > $OUT/offset.txt
+head -c $off $W/t.zip | sha256sum | cut -d' ' -f1 > out/prefix_new & sha256sum $W/t.zip | cut -d' ' -f1 > $OUT/full.sha & wait
+grep -q ^7d441e81 out/prefix_new || { echo "PREFIX CHANGED"; exit 1; }
+echo "offset $off prefix $(cat out/prefix_new)"; ls -l $OUT; cat $OUT/full.sha

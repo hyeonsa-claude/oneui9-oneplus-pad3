@@ -1,0 +1,154 @@
+# Pad 3 adaptations for One UI
+# OnePlus vendor libraries assume zero-filled heap memory (scudo); Samsung's jemalloc has that off.
+on post-fs-data
+    mount none /system_ext/lib64/pad3/libc.so /apex/com.android.runtime/lib64/bionic/libc.so bind
+
+# OnePlus kernel modules expect the shared GKI modules at /system/lib/modules. Samsung's image has no such link.
+# This device cannot run 32-bit code, so hiding the 32-bit libraries costs nothing.
+on early-init
+    mount none /system_ext/pad3/syslib /system/lib bind
+    exec_start gki.modprobe
+
+on property:vendor.all.modules.ready=1
+    exec_background u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules btpower btfmcodec btfm_slim_codec bt_fm_swr
+
+# spatial audio output deadlocks Samsung's audioserver at start
+on init
+    mount none /system_ext/pad3/audio_module_config_primary.xml /odm/etc/audio/audio_module_config_primary.xml bind
+
+# system services with the Pad 3 battery bridge (Samsung health HAL is absent)
+on init
+    mount none /system_ext/pad3/services.jar /system/framework/services.jar bind
+
+# needs Samsung-only secure hardware, aborts forever here
+service fabric_crypto /system/bin/true
+    override
+    disabled
+    oneshot
+
+# pen digitizer: OnePlus software turns this on after pairing, nothing in One UI does
+on property:sys.boot_completed=1
+    write /proc/touchpanel/pencil_connected 1
+
+# Samsung apps run as users that only Samsung's vendor partition defines
+on early-init
+    mount none /system_ext/pad3/passwd /vendor/etc/passwd bind
+    mount none /system_ext/pad3/group /vendor/etc/group bind
+
+# Samsung's audioserver aborts on the first sound without audio_effects_sec.xml
+on init
+    mount none /system_ext/pad3/sku_sun /vendor/etc/audio/sku_sun bind
+    # Dolby tuning file lives in this partition (build_ext.sh)
+    mount none /system_ext/lib64/pad3/libprofileparamstorage.so /system/lib64/libprofileparamstorage.so bind
+
+# device health service: skip GPU limits that need Samsung's performance HAL
+on init
+    mount none /system_ext/pad3/sdhms.apk /system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk bind
+
+# SAFETY: speaker amplifiers stay off until the distorted sound is understood
+on init
+    mount none /system_ext/pad3/mixer_paths.xml /odm/etc/mixer_paths.xml bind
+
+# camera app and its size table adapted to the Pad 3 sensors
+on init
+    mount none /system_ext/pad3/cam.apk /system/priv-app/SamsungCamera/SamsungCamera.apk bind
+    mount none /system_ext/pad3/camera-feature.xml /system/cameradata/camera-feature.xml bind
+
+# no fingerprint sensor here: drop the in-display sensor setting. Keep the feature flag itself, SystemUI crashes without a FingerprintManager (test16)
+on early-init
+    mount none /system_ext/pad3/floating_feature.xml /system/etc/floating_feature.xml bind
+
+# the mmap output is removed from the audio config, apps use the verified low-latency mixer output instead
+on boot
+    setprop aaudio.mmap_policy 1
+    setprop aaudio.mmap_exclusive_policy 1
+
+# compressed swap like stock (12 GB, lz4): on stock an OxygenOS component sets this up, Samsung's rc looks for a fstab that does not exist here
+on property:sys.boot_completed=1
+    write /sys/block/zram0/comp_algorithm lz4
+    swapon_all /system_ext/pad3/fstab.zram.${persist.sys.zram.ram_expand_size:-4096}
+
+# compiled code for the two replaced files, the originals no longer match them
+on init
+    mount none /system_ext/pad3/services.odex /system/framework/oat/arm64/services.odex bind
+    mount none /system_ext/pad3/services.vdex /system/framework/oat/arm64/services.vdex bind
+    mount none /system_ext/pad3/services.art /system/framework/oat/arm64/services.art bind
+    mount none /system_ext/pad3/SamsungCamera.odex /system/priv-app/SamsungCamera/oat/arm64/SamsungCamera.odex bind
+    mount none /system_ext/pad3/SamsungCamera.vdex /system/priv-app/SamsungCamera/oat/arm64/SamsungCamera.vdex bind
+
+# need Samsung's USB driver / diagnostic port; without them they restart or retry forever
+service ss_conn_daemon2_service /system/bin/true
+    override
+    disabled
+    oneshot
+service DR-daemon /system/bin/true
+    override
+    disabled
+    oneshot
+
+# charge switch used by the battery protection setting (Pad3Hw in services.jar)
+on boot
+    chown system system /sys/class/oplus_chg/battery/mmi_charging_enable
+
+# Korean (KOO) settings: Samsung keeps them on its own prism/optics partitions, which this tablet does not have.
+# prism also holds the keyboard dictionaries and the handwriting data
+on early-init
+    mount none /system_ext/pad3/prism /prism bind
+    mount none /system_ext/pad3/optics /optics bind
+    setprop ro.boot.carrierid KOO
+    setprop ro.omc.build.version X710OXM6FZL2
+    setprop ro.omc.changetype NONE
+    setprop ro.simbased.changetype NONE
+    setprop ro.omc.disabler FALSE
+    setprop ro.omc.multi_csc OXM
+
+# Samsung apps of the Korean model (Notes, Clock, Calendar ...). Samsung ships them in its userdata image; its own first-boot copy
+# takes everything from /system/preload to /data/app
+on init
+    mount none /system_ext/pad3/preload /system/preload bind
+    mount none /system_ext/pad3/vpl_apks_count_list.txt /system/etc/vpl_apks_count_list.txt bind
+
+# wait forever for OnePlus/cellular helpers that One UI does not have (one lookup per second each)
+service vendor.qesdk-securitymgr /system/bin/true
+    override
+    disabled
+    oneshot
+service vendor.cnd /system/bin/true
+    override
+    disabled
+    oneshot
+# cellular data helper; retries a missing service every second on a Wi-Fi only tablet
+service vendor.dpmd /system/bin/true
+    override
+    disabled
+    oneshot
+
+# Samsung keeps battery records on its efs partition, which this tablet does not have
+on post-fs-data
+    mkdir /data/pad3efs 0775 system system encryption=None
+    mkdir /data/pad3efs/FactoryApp 0775 system system
+    mkdir /data/pad3efs/Battery 0775 system system
+    mount none /data/pad3efs /efs bind
+    restorecon --recursive --force /efs
+
+# OnePlus charger service writes a debug line every second
+on init
+    setprop log.tag.vendor.oplus.hardware.charger-V12-service I
+
+# the gauge reports 0 until the charger driver is up, so battery health is recorded after boot
+on property:sys.boot_completed=1
+    copy /sys/class/oplus_chg/battery/battery_soh /efs/FactoryApp/asoc
+    copy /sys/class/oplus_chg/battery/battery_soh /efs/FactoryApp/bsoh
+    chown system system /efs/FactoryApp/asoc
+    chown system system /efs/FactoryApp/bsoh
+    chmod 0664 /efs/FactoryApp/asoc
+    chmod 0664 /efs/FactoryApp/bsoh
+
+# Samsung firmware updates are for another chipset; keep the updater off
+on property:sys.boot_completed=1
+    exec_background u:r:shell:s0 shell shell -- /system/bin/pm disable-user --user 0 com.wssyncmldm
+    exec_background u:r:shell:s0 shell shell -- /system/bin/pm disable-user --user 0 com.sec.android.soagent
+
+# processing speed setting (Pad3Hw)
+on boot
+    chown system system /sys/class/kgsl/kgsl-3d0/min_pwrlevel

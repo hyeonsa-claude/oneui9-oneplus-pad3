@@ -1,0 +1,3 @@
+cd /root/port; rm -rf out/fx; mkdir -p out/fx; javac --release 17 -d out/fx $1/fx/FxSet.java && java -cp d8/r8.jar com.android.tools.r8.D8 --min-api 34 --release --output out/fx out/fx/FxSet.class && cp out/fx/classes.dex $1/../downloads/fxset.dex
+cat s/system/system/etc/audio_effects.xml | grep -vE '^\s*$|<!--' | cut -c1-150 | head -50; ls s/system/system/lib64/soundfx 2>&1 | head
+echo "== how SoundAlive sends EQ"; cd out/sasm; f=$(grep -rl 'g_effect_param_key;sound_alive_enable=\|g_effect_param_key' . | head -4); echo $f; grep -hE 'const-string|setParameters|setParameter\(|AudioEffect' $f | cut -c1-140 | sort | uniq -c | sort -rn | head -40

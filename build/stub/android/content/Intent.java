@@ -1,0 +1,1 @@
+package android.content; public class Intent { public String getAction() { return null; } public <T extends android.os.Parcelable> T getParcelableExtra(String n) { return null; } public int getIntExtra(String n, int d) { return d; } }

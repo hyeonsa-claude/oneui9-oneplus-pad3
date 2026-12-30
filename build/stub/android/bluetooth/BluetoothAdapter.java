@@ -1,0 +1,1 @@
+package android.bluetooth; public final class BluetoothAdapter { public boolean isEnabled() { return true; } public boolean cancelDiscovery() { return true; } public java.util.Set<BluetoothDevice> getBondedDevices() { return null; } public BluetoothDevice getRemoteLeDevice(String a, int t) { return null; } }
