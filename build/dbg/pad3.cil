@@ -2,6 +2,7 @@
 (allow init system_lib_file (file (mounton)))
 (allow init system_file (file (mounton)))
 (allow init cameraserver_exec (file (mounton)))
+(allow init audioserver_exec (file (mounton)))
 (allow init proc_touchpanel_file (dir (search)))
 (allow init proc_touchpanel_file (file (getattr open write)))
 (allow init system_lib_file (dir (mounton)))

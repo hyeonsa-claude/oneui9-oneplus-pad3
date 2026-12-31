@@ -163,6 +163,7 @@ on early-init
     mount none /system_ext/lib64/pad3/libremotedisplay_wfd.so /system/lib64/libremotedisplay_wfd.so bind
     mount none /system_ext/lib64/pad3/libveframework.videoeditor.samsung.so /system/lib64/libveframework.videoeditor.samsung.so bind
     mount none /system_ext/pad3/cameraserver /system/bin/cameraserver bind
+    mount none /system_ext/pad3/audioserver /system/bin/audioserver bind
     mount none /system_ext/lib64/pad3/libhyperintf.so /system/lib64/libhyperintf.so bind
     mount none /system_ext/lib64/pad3/aidl_comm_kg_client.so /system/lib64/aidl_comm_kg_client.so bind
     mount none /system_ext/lib64/pad3/libvkmanager.so /system/lib64/libvkmanager.so bind

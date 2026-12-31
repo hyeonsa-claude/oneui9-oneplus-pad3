@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-set N=OneUI9_OnePlusPad3_OPD2415_17.0.0.103_v1.4.zip
+set N=OneUI9_OnePlusPad3_OPD2415_17.0.0.103_v1.5.zip
 echo Joining the parts. This takes a few minutes.
 copy /b %N%.001+%N%.002+%N%.003+%N%.004+%N%.005 %N%
 if errorlevel 1 (echo FAILED: a part is missing or the disk is full. & pause & exit /b 1)

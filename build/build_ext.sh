@@ -1,7 +1,7 @@
 # Rebuild only system_ext and emit the changed tail of the DSU zip. Usage: build_ext.sh <scripts> <n>
 set -eu
 R=$1; N=$2; cd /root/port; W=img; X=s/system_ext; OUT=/mnt/d/oneui_port/build$N; mkdir -p $OUT
-put(){ mkdir -p $(dirname $X/$2); cp $1 $X/$2; case $2 in *.so|*.jar|*.apk|*.odex|*.vdex|*.art|*/cameraserver) ;; *) sed -i 's/\r$//' $X/$2;; esac; chown $3 $X/$2; chmod $4 $X/$2; setfattr -n security.selinux -v "u:object_r:$5:s0" $X/$2; }
+put(){ mkdir -p $(dirname $X/$2); cp $1 $X/$2; case $2 in *.so|*.jar|*.apk|*.odex|*.vdex|*.art|*/cameraserver|*/audioserver) ;; *) sed -i 's/\r$//' $X/$2;; esac; chown $3 $X/$2; chmod $4 $X/$2; setfattr -n security.selinux -v "u:object_r:$5:s0" $X/$2; }
 for f in pad3.rc pad3usb.rc pad3test.rc pad3dbg.rc; do put $R/dbg/$f etc/init/$f 0:0 644 system_file; done
 put $R/dbg/pad3dbg.sh bin/pad3dbg.sh 0:2000 755 system_file; sh -n $X/bin/pad3dbg.sh
 put out/libc_zero.so lib64/pad3/libc.so 0:0 644 system_lib_file
@@ -63,6 +63,7 @@ for n in ('libremotedisplay_wfd.so','libveframework.videoeditor.samsung.so'):
 P
 # flashlight: 5 steps in One UI, 4 in this flash
 python3 -I $R/torchpatch.py s/system/system/bin/cameraserver out/cameraserver; put out/cameraserver pad3/cameraserver 0:2000 755 cameraserver_exec
+python3 -I $R/asrvpatch.py s/system/system/bin/audioserver out/audioserver; put out/audioserver pad3/audioserver 0:2000 755 audioserver_exec
 mkdir -p out/nl; python3 -I $R/nolookup.py s/system/system/lib64 out/nl; for f in out/nl/*.so; do put $f lib64/pad3/$(basename $f) 0:0 644 system_lib_file; done
 python3 -I $R/pwrapk.py s/product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk out/fwrro.apk; put out/fwrro.apk pad3/fwrro.apk 0:0 644 system_file
 # settings names only OnePlus libraries read; unregistered names made every program log a denied access

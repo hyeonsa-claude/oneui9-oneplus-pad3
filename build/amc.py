@@ -18,6 +18,11 @@ def port(x):
     if 'role="source"' not in t[:200] or 'INT_24_BIT' not in t: return t
     if 'INT_16_BIT' in t: return re.sub(r'[ \t]*<profile[^>]*INT_24_BIT[^>]*/>\n?','',t)
     return t.replace('INT_24_BIT','INT_16_BIT')
+# Bluetooth ports: Samsung connects them with no encoded format and its own config lists none (only for broadcast).
+# With a list present the policy refuses the device ("could not find HW module") and sound stays on the speaker.
+def bt(x):
+    t=x.group(0); return t if 'connection="bt-' not in t or 'OUT_BROADCAST' in t else re.sub(r' encodings="[^"]*"','',t)
+s=re.sub(r'<devicePort [^>]*>',bt,s); assert [re.search('tagName="([^"]+)',d).group(1) for d in re.findall(r'<devicePort [^>]*connection="bt-[^>]*>',s) if 'encodings=' in d]==['bt_ble_broadcast']
 s=re.sub(r'<mixPort .*?</mixPort>',port,s,flags=re.S); s=re.sub(r'\n\s*\n+','\n',s)
 m.parseString(s.encode()); assert 'spatializer' not in s
 for p in re.findall(r'<mixPort .*?</mixPort>',s,flags=re.S):

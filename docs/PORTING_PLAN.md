@@ -206,3 +206,13 @@
   - ntfs-3g는 디스크 이름 `public:8,1`의 쉼표에서 옵션이 잘림. `ntfs3gpatch.py`가 처리 중에만 다른 글자로 바꿈
   - 코드 21인데 연결은 남아 있으면 `setgroups` 실패. `sec_fuseblkd_untrusted`에 setgid가 필요(커널 로그에는 안 남음)
   - 시험: `ntfstest.sh`(가상 디스크, 진단 빌드 전용)
+
+## 블루투스 이어폰 소리가 스피커로 나오던 문제 (2027-01-01, v1.4에 있음)
+- 증상: 이어폰은 연결되는데 소리가 태블릿 스피커로 나옴. 로그 `APM::HwModule: createDevice: could not find HW module for device type 'AUDIO_DEVICE_OUT_BLE_HEADSET'`
+- 원인: 순정 오디오 설정은 블루투스 포트에 압축 형식 목록(`encodings`)을 적음. 삼성 오디오 정책은 목록이 있는 포트면 현재 형식이 정해져 있어야 받는데, 삼성은 형식을 비워서 넘김. 삼성 자체 설정에는 방송용(LC3)에만 목록이 있음
+- 수정: `amc.py`가 A2DP, LE Audio 출력과 마이크 포트에서 `encodings`를 뺌
+- 시험: `btconn.sh`(가짜 이어폰을 소리 없이 등록. 0이면 받아들임, 1이면 거절). 수정 전에는 LE Audio, A2DP, 마이크 모두 1
+- 두 번째 원인: 삼성 `audioserver`의 `AudioPolicyClientImpl::setDeviceConnectedState`가 아무것도 하지 않고 0만 돌려줌. 그래서 오디오 HAL이 외부 기기를 몰라 USB 헤드셋도 `createAudioPatch` -22로 무음이었음
+- 수정: `asrvpatch.py`가 이 함수를 안드로이드 표준 동작으로 바꿈(`pad3/audioserver`를 `/system/bin/audioserver`에 bind, audioserver가 바뀌면 assert로 멈춤)
+- 수정 뒤(설치본, 데이터 유지): LE Audio, A2DP, LE 마이크, 화면 공유 연결 0. 무음 재생(`btroute.sh`) 때 HAL이 `deep_buffer_out -> bt_ble_headset` 경로를 만들고, 해제하면 스피커로 돌아옴. 마지막 거절은 "BT device not connected"뿐(가짜 기기라 정상). 가짜 USB는 카드가 없어 1이 정상
+- 실제 LE Audio 이어폰에서 잘 들림(사용자 확인, 2027-01-01 00:13). 마이크는 연결과 경로까지 확인. 남은 확인: 이어폰 마이크 녹음, A2DP 이어폰, USB 헤드셋
