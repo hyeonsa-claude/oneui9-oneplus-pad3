@@ -1,4 +1,4 @@
-"""pwrapk.py <in.apk> <out.apk>: battery capacity in Samsung's power profile (SM-X710: 8160/8400 mAh) -> Pad 3 (12140 mAh)."""
+"""pwrapk.py <in.apk> <out.apk>: battery capacity in Samsung's power profile (SM-X710: 8160/8400 mAh) -> Pad 3 (12140 mAh), and the brightness table (panel.py)."""
 import sys,zipfile,struct
 a=zipfile.ZipFile(sys.argv[1]); x=bytearray(a.read('res/xml/power_profile.xml'))
 # binary xml: 8 byte header, then a string pool chunk
@@ -12,9 +12,13 @@ d=b'';off=[]
 for s in S: off.append(len(d)); d+=bytes([len(s.decode()),len(s)])+s+b'\0'
 d+=b'\0'*(-len(d)%4); pool=struct.pack('<HHIIIIII',1,h,start+len(d),n,0,flags,start,0)+struct.pack(f'<{n}I',*off); pool+=b'\0'*(start-len(pool))+d
 new=bytes(x[:4])+struct.pack('<I',8+len(pool)+len(x)-8-size)+pool+bytes(x[8+size:])
+sys.path.insert(0,__file__.rsplit('/',1)[0]); import panel
+arsc=bytearray(panel.arsc(a.read('resources.arsc')))
+# automatic brightness in direct sun (50000 lux): this panel's outdoor maximum
+k=b''.join(struct.pack('<III',0x01000001+i,0x10000008,v) for i,v in enumerate((11,15,22,26,31,35,46,62,79,88,93,99,111,162,200,400,600,750,750,750))); assert arsc.count(k)==1; struct.pack_into('<I',arsc,arsc.index(k)+19*12+8,930)
 with zipfile.ZipFile(sys.argv[2],'w') as z:
     for i in a.infolist():
-        data=new if i.filename.endswith('power_profile.xml') else a.read(i); q=zipfile.ZipInfo(i.filename,(2009,1,1,0,0,0)); q.compress_type=i.compress_type
+        data=new if i.filename.endswith('power_profile.xml') else bytes(arsc) if i.filename=='resources.arsc' else a.read(i); q=zipfile.ZipInfo(i.filename,(2009,1,1,0,0,0)); q.compress_type=i.compress_type
         if i.compress_type==0: q.extra=b'\0'*((-(z.fp.tell()+30+len(i.filename)))%4)
         z.writestr(q,data)
 # keep the original signing block (certificate identity); system files are not digest-checked. Same method as patch_apk.py

@@ -181,3 +181,18 @@ b=b[:k]+f"""    invoke-static {{p1}}, {K}gps(Ljava/lang/String;)Z
 
     :pad3_none
 """+b[k:]; open(p,'w').write(s[:i]+b+s[j:]); print('patched gps')
+
+# brightness: Samsung hands the panel a level of its own tablet's display; use the level that gives the same nits on this panel
+sys.path.insert(0,R); import panel as _pn, struct as _st
+_l=_pn.lut(_pn.old(zipfile.ZipFile('/root/port/s/product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk').read('resources.arsc')))
+_c='com/android/server/display/LocalDisplayAdapter$BacklightAdapter'
+edit(_c,'.method public final setBacklight(FFFFII)V\n    .registers 10\n','.method public final setBacklight(FFFFII)V\n    .registers 10\n\n    iget-boolean v0, p0, L'+_c+';->mIsFirstDisplay:Z\n\n    if-eqz v0, :pad3_other\n\n    invoke-static {p1}, Lcom/android/server/display/Pad3Panel;->level(F)F\n\n    move-result p1\n\n    invoke-static {p3}, Lcom/android/server/display/Pad3Panel;->level(F)F\n\n    move-result p3\n\n    :pad3_other\n')
+_t=open(R+'/smali/Pad3Panel.smali').read().replace('#TABLE#','\n'.join('        '+hex(_st.unpack('<I',_st.pack('<f',x))[0]) for x in _l))
+open(path(_c).rsplit('/',1)[0]+'/Pad3Panel.smali','w').write(_t); print('patched panel levels',len(_l))
+
+# sound to a USB-C / HDMI monitor
+_w='com/android/server/WiredAccessoryManager$2'; _p=path(_w); _s=open(_p).read()
+_m=re.findall(r"startObserving\(Ljava/lang/String;\)V.*?goto :goto_\w+\s+(:cond_\w+)\n",_s,re.S); assert len(_m)==1,_m
+_k='    '+_m[0]+'\n'; assert _s.count(_k)==1
+open(_p,'w').write(_s.replace(_k,_k+"    iget-object v0, p0, L"+_w+";->this$0:Lcom/android/server/WiredAccessoryManager;\n\n    iget-object v0, v0, Lcom/android/server/WiredAccessoryManager;->mAudioManager:Landroid/media/AudioManager;\n\n    invoke-static {v0}, Lcom/android/server/Pad3DpAudio;->start(Landroid/media/AudioManager;)V\n\n"))
+shutil.copy(R+'/smali/Pad3DpAudio.smali',_p.rsplit('/',1)[0]+'/'); print('patched monitor sound')

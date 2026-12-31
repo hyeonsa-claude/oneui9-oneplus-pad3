@@ -1,7 +1,7 @@
 # Rebuild only system_ext and emit the changed tail of the DSU zip. Usage: build_ext.sh <scripts> <n>
 set -eu
 R=$1; N=$2; cd /root/port; W=img; X=s/system_ext; OUT=/mnt/d/oneui_port/build$N; mkdir -p $OUT
-put(){ mkdir -p $(dirname $X/$2); cp $1 $X/$2; case $2 in *.so|*.jar|*.apk|*.odex|*.vdex|*.art) ;; *) sed -i 's/\r$//' $X/$2;; esac; chown $3 $X/$2; chmod $4 $X/$2; setfattr -n security.selinux -v "u:object_r:$5:s0" $X/$2; }
+put(){ mkdir -p $(dirname $X/$2); cp $1 $X/$2; case $2 in *.so|*.jar|*.apk|*.odex|*.vdex|*.art|*/cameraserver) ;; *) sed -i 's/\r$//' $X/$2;; esac; chown $3 $X/$2; chmod $4 $X/$2; setfattr -n security.selinux -v "u:object_r:$5:s0" $X/$2; }
 for f in pad3.rc pad3usb.rc pad3test.rc pad3dbg.rc; do put $R/dbg/$f etc/init/$f 0:0 644 system_file; done
 put $R/dbg/pad3dbg.sh bin/pad3dbg.sh 0:2000 755 system_file; sh -n $X/bin/pad3dbg.sh
 put out/libc_zero.so lib64/pad3/libc.so 0:0 644 system_lib_file
@@ -54,11 +54,20 @@ for d in usr usr/keylayout; do chmod 755 $X/$d; setfattr -n security.selinux -v 
 sed -E -e '/BIOAUTH_CONFIG_FINGERPRINT_FEATURES|COMMON_CONFIG_BLE_SPEN_SPEC|COMMON_SUPPORT_BLE_SPEN|BIXBY_CONFIG_CUSTOM_FIRMWARE|BIXBY_SUPPORT_BIXBYKWD|BIXBY_SUPPORT_CUSTOM_WAKEUP/d' -e 's/, unbundled_spec=remote//' -e 's#^</SecFloatingFeatureSet>#    <SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>TRUE</SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>\n&#' s/system/system/etc/floating_feature.xml > out/floating_feature.xml; put out/floating_feature.xml pad3/floating_feature.xml 0:0 644 system_file
 ! grep -qE 'BLE_SPEN|BIXBYKWD|unbundled_spec' out/floating_feature.xml
 echo '<permissions/>' > out/empty.xml; put out/empty.xml pad3/empty.xml 0:0 644 system_file
+# this chip calls itself SM8750P; Samsung's Smart View and video libraries only know SM8750 (no HEVC, low bitrate): they read a name of our own instead, same length
+python3 -I - s/system/system/lib64 out/nl <<'P'
+import sys,os
+S,O=sys.argv[1:]; os.makedirs(O,exist_ok=True)
+for n in ('libremotedisplay_wfd.so','libveframework.videoeditor.samsung.so'):
+    b=open(S+'/'+n,'rb').read(); o=b'\0ro.soc.model\0'; assert b.count(o)==1,n; open(O+'/'+n,'wb').write(b.replace(o,b'\0ro.pad3.chip\0'))
+P
+# flashlight: 5 steps in One UI, 4 in this flash
+python3 -I $R/torchpatch.py s/system/system/bin/cameraserver out/cameraserver; put out/cameraserver pad3/cameraserver 0:2000 755 cameraserver_exec
 mkdir -p out/nl; python3 -I $R/nolookup.py s/system/system/lib64 out/nl; for f in out/nl/*.so; do put $f lib64/pad3/$(basename $f) 0:0 644 system_lib_file; done
 python3 -I $R/pwrapk.py s/product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk out/fwrro.apk; put out/fwrro.apk pad3/fwrro.apk 0:0 644 system_file
 # settings names only OnePlus libraries read; unregistered names made every program log a denied access
 PC=$X/etc/selinux/system_ext_property_contexts; sed -i '/^# pad3 names/,/^# pad3 names end/d' $PC; [ -z "$(tail -c1 $PC)" ] || echo >> $PC
-{ echo '# pad3 names'; for n in persist.sys.oplus.swordfish_zlib ro.oplus.vpp.wechatsr.enable ro.oplus.image.my_engineering.type ro.oplus.audio.aidl_volume ro.sys.engineering.pre ro.build.release_type persist.sys.assert.panic persist.camera.assert.panic vendor.dolby.dap.param.tee; do ! grep -qE "^$n[[:space:]]" s/system/system/etc/selinux/plat_property_contexts o/vendor/etc/selinux/vendor_property_contexts || exit 1; echo "$n u:object_r:build_prop:s0 exact string"; done; echo '# pad3 names end'; } >> $PC
+{ echo '# pad3 names'; for n in persist.sys.oplus.swordfish_zlib ro.oplus.vpp.wechatsr.enable ro.oplus.image.my_engineering.type ro.oplus.audio.aidl_volume ro.sys.engineering.pre ro.build.release_type persist.sys.assert.panic persist.camera.assert.panic vendor.dolby.dap.param.tee ro.pad3.chip; do ! grep -qE "^$n[[:space:]]" s/system/system/etc/selinux/plat_property_contexts o/vendor/etc/selinux/vendor_property_contexts || exit 1; echo "$n u:object_r:build_prop:s0 exact string"; done; echo '# pad3 names end'; } >> $PC
 C=$X/etc/selinux/system_ext_sepolicy.cil
 python3 -I - $C $R/dbg/pad3.cil <<'P'
 import sys,re
@@ -67,7 +76,7 @@ open(c,'w',encoding='utf8',newline='\n').write(s.rstrip()+'\n;; pad3 fixes begin
 P
 # pad3 identity: the system is Galaxy Tab S9 (SM-X710) firmware, but brand/manufacturer/device fell back to OnePlus vendor values
 sed -i '/^# pad3 identity/,/^# pad3 identity end/d' $X/etc/build.prop
-printf '%s\n' '# pad3 identity' ro.product.brand=samsung ro.product.manufacturer=samsung ro.product.model=SM-X710 ro.product.name=gts9wifixx ro.product.device=gts9wifi ro.build.product=gts9wifi '# pad3 identity end' >> $X/etc/build.prop
+printf '%s\n' '# pad3 identity' ro.product.brand=samsung ro.product.manufacturer=samsung ro.product.model=SM-X710 ro.product.name=gts9wifixx ro.product.device=gts9wifi ro.build.product=gts9wifi ro.pad3.chip=SM8750 wlan.wfd.hdcp=disable '# pad3 identity end' >> $X/etc/build.prop
 S=s/system/system/etc/selinux; P=s/product/etc/selinux; V=202404; M=$X/etc/selinux/mapping
 secilc -m -M true -G -N -c 30 -o out/policy$N -f /dev/null $S/plat_sepolicy.cil $S/mapping/$V.cil $S/mapping/$V.compat.cil $C $M/$V.cil $M/$V.compat.cil $P/product_sepolicy.cil $P/mapping/$V.cil o/vendor/etc/selinux/plat_pub_versioned.cil o/vendor/etc/selinux/vendor_sepolicy.cil
 echo "policy ok"
