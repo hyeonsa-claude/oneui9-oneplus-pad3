@@ -43,11 +43,16 @@ on init
 
 # device health service: skip GPU limits that need Samsung's performance HAL
 on init
+    mount none /system_ext/pad3/vedit.apk /system/app/VideoEditorLite_Dream_N/VideoEditorLite_Dream_N.apk bind
     mount none /system_ext/pad3/sdhms.apk /system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk bind
 
 # SAFETY: speaker amplifiers stay off until the distorted sound is understood
 on init
     mount none /system_ext/pad3/mixer_paths.xml /odm/etc/mixer_paths.xml bind
+
+# Samsung's name for the AAC codec
+on post-fs-data
+    mount none /system_ext/pad3/swcodecs.xml /apex/com.android.media.swcodec/etc/media_codecs.xml bind
 
 # camera app and its size table adapted to the Pad 3 sensors
 on init

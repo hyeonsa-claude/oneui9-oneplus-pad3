@@ -162,3 +162,22 @@ head(SG+'$4','.method public final run()V',f"""
 
     :pad3_pos
 """)
+
+# no GPS receiver: apps that ask for "gps" only are given the combined (fused) location
+LM='com/android/server/location/LocationManagerService'; p=path(LM); s=open(p).read(); LS='.method public final getLocationProviderManager(Ljava/lang/String;)Lcom/android/server/location/provider/LocationProviderManager;'
+i=s.index(LS); j=s.index('.end method',i); b=s[i:j]; assert b.count('    .registers 5\n')==1
+b=b.replace('    .registers 5\n','    .registers 6\n\n    move-object v3, p0\n'); k=b.rindex('    return-object v0'); assert ':cond_26' in b[k-60:k]
+b=b[:k]+f"""    invoke-static {{p1}}, {K}gps(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :pad3_none
+
+    const-string p1, "fused"
+
+    invoke-virtual {{v3, p1}}, L{LM};->getLocationProviderManager(Ljava/lang/String;)Lcom/android/server/location/provider/LocationProviderManager;
+
+    move-result-object v0
+
+    :pad3_none
+"""+b[k:]; open(p,'w').write(s[:i]+b+s[j:]); print('patched gps')

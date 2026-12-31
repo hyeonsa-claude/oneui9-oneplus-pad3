@@ -65,6 +65,7 @@ def has(c,k):
 bad=0
 for c,n,s in ms+fs:
     if c.startswith('[') or c.startswith('Ljava/'): continue
+    if c=='Landroid/app/ContextImpl;': bad+=1; print('NOT ACCESSIBLE (package-private class)',c,n); continue
     r=has(c,(n,s))
     if r is True or (r and all(x.startswith('Ljava/') for x in r)): continue
     bad+=1; print('MISSING',c,n,s,'' if r is False else 'unknown: '+' '.join(r))

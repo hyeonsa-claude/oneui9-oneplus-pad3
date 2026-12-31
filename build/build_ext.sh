@@ -15,6 +15,8 @@ sed -E '/aw_dev_[0-9]_switch/s/value="Enable"/value="Disable"/' o/odm/etc/mixer_
 # speakers are unlocked only after spkall.sh passed and wrote this file
 [ ! -f $R/dbg/speakers_ok ] || cp o/odm/etc/mixer_paths.xml out/mixer_paths.xml
 put out/mixer_paths.xml pad3/mixer_paths.xml 0:0 644 vendor_configs_file
+# Samsung's photo, gallery and motion photo apps ask for Samsung's AAC codec by name: another name for the standard one
+put $1/dbg/swcodecs.xml pad3/swcodecs.xml 0:0 644 system_file
 put $R/../downloads/camera-feature.xml pad3/camera-feature.xml 0:0 644 system_file
 cp out/cam.apk $X/pad3/cam.apk; chown 0:0 $X/pad3/cam.apk; chmod 644 $X/pad3/cam.apk; setfattr -n security.selinux -v u:object_r:system_file:s0 $X/pad3/cam.apk
 FC=$X/etc/selinux/system_ext_file_contexts; grep -q themecenter $FC || printf '\n/data/overlays(/.*)? u:object_r:themecenter_data_file:s0\n/data/overlays/jsonfiles(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n/data/overlays/preferences(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n' >> $FC
@@ -27,6 +29,7 @@ for f in o/vendor/etc/audio/sku_sun/*; do put $f pad3/sku_sun/$(basename $f) 0:0
 put s/system/system/etc/audio_effects.xml pad3/sku_sun/audio_effects_sec.xml 0:0 644 vendor_configs_file
 python3 -I $1/patch_apk.py s/system/system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk out/sdhms.apk 'Lj5/d4;->X([I)V' 'Lj5/d4;->Y([I)V' 'Lj5/d4;->h0([I)V' 'Lj5/d4;->s0()V' 'Lj5/d4;->t0()V' 'Lj5/d4;->n(Z)V' 'Lj5/d4;->I(I)V' 'Lj5/d4;->j0(III)V' 'Lj5/x3;->b(Le2/f;)V'
 put out/sdhms.apk pad3/sdhms.apk 0:0 644 system_file
+python3 -I $1/vechip.py s/system/system/app/VideoEditorLite_Dream_N/VideoEditorLite_Dream_N.apk out/vedit.apk; put out/vedit.apk pad3/vedit.apk 0:0 644 system_file
 put out/amc.xml pad3/audio_module_config_primary.xml 0:0 644 vendor_configs_file
 rm -f $X/pad3/no_feature.xml
 # Dolby: Samsung's processor is in the system image but its tuning file is only in Samsung's vendor image; same length path into this partition

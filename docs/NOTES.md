@@ -250,3 +250,13 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - 시험이 끝나면 `svc power stayon false`, `cmd window user-rotation free`, 음량을 되돌릴 것
 - 저장소가 공개일 수 있다. 펌웨어가 든 릴리즈는 초안으로만 올리고 게시는 사용자가 정한다
 - 순정 기능 대조는 세 곳을 본다: oplus-services smali의 `/proc`·`/sys` 쓰기, `my_product` 설정 XML, 순정 앱 smali의 BLE UUID. 순정 설정 메뉴에만 있는 스위치(예: `otg_switch`)는 One UI에서 꺼진 채 남는다.
+
+## 카메라와 코덱에서 배운 점 (2026-12-31 저녁)
+- OnePlus 카메라 드라이버는 퀄컴 `iso_exp_priority`, `manualWB` 항목을 무시한다. ISO는 촬영 요청만 AE OFF + 감도 + 노출 시간, 색온도는 AWB OFF + TRANSFORM_MATRIX + 직접 계산한 이득값으로 넣는다
+- 삼성 카메라 앱의 충돌은 대부분 삼성 전용 카메라 정보가 null인 것이다. 화면을 여는 것만으로는 안 드러난다. 초점 누르기, 필터 고르기까지 할 것(`camtouch.sh`, `cammenu.sh`)
+- 어두운 곳에서는 사진 색 대신 이득값을 볼 것. `Pad3Cam.DEBUG = true`면 30프레임마다 로그가 나온다(최종본에서는 false)
+- `dumpsys media.camera`를 `head`로 자르지 말 것. 드라이버가 SIGPIPE로 죽는다. 파일로 받을 것
+- 코덱 별칭: vendor XML이 아니라 `/apex/com.android.media.swcodec/etc/media_codecs.xml`에 넣어야 한다. `dumpsys media.player`로 확인
+- system_server 코드에서 `android.app.ContextImpl` 메서드를 직접 부르지 말고 `Context`로 받을 것
+- 진단 셸에서 앱 화면 기준의 마운트를 보려면 `nsenter -t <mediaserver64 pid> -m --`
+- 삼성 앱이 충돌 기록 없이 바로 닫히면 앱 스스로 `finish`한 것이다. 버튼을 누른 직후의 그 앱 로그를 볼 것(동영상 편집기: `Chipset info is UNKNOWN`)

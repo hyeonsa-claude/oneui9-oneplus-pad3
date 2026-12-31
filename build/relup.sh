@@ -1,4 +1,4 @@
-# relup.sh <tag> [split folder] [notes file]: upload the split package to a draft release of the private repository, one part at a time, with retries
+# relup.sh <tag> [split folder] [notes file]: upload the split package to a draft release of the repository, one part at a time, with retries
 P=D:/oneui_port/release/${2:-split}; N=../downloads/${3:-relnotes.md}; cd github; R=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 gh release view "$1" >/dev/null 2>&1 || gh release create "$1" --draft --target main --title "One UI 9 · OnePlus Pad 3 (17.0.0.103) $1" --notes-file "$N" >/dev/null || exit 1
 # a draft is visible to the owner only; never upload firmware to a published release of a public repository

@@ -188,3 +188,11 @@
 - 옮기지 않음: aptX HD와 LHDC(삼성 블루투스 프로그램에 없음)
 - 미시험: 실제 두 번 두드리기, 실제 USB 메모리, 키보드 케이스, 이어폰, 80 W 충전, 자석 커버
 - `bench.sh`는 `svc power stayon usb`를 남기므로 끝난 뒤 `svc power stayon false`
+
+## TB371FC 글 대조 (2026-12-31 저녁)
+갤러리 글(andtabcus 27213)의 수정 목록과 우리 롬을 비교. 카메라 결함 6가지, 모션 포토, GPS 요청을 고침.
+- 카메라: `scripts/javacam/.../Pad3Cam.java`(값 변환), `scripts/campro.py`(연결 지점), `campatch.sh` -> `dexcam.sh` -> `round.sh dbg`
+- 시험: `camcheck.sh iso|wb|hyper|pano`, `wbtest.sh`, `camtouch.sh`, `cammenu.sh`, `cammode.sh`
+- 모션 포토: 삼성 앱은 `c2.sec.aac.encoder`를 이름으로 찾음. swcodec APEX의 media_codecs.xml에 별칭을 넣어 post-fs-data에서 bind
+- 시험 중 한 번 system_server가 반복 재시작함(`ContextImpl`은 접근 불가 클래스). `rescue.sh`로 v1.2를 되돌림. `refcheck.sh`에 검사 추가, `round.sh`는 부팅 뒤 25초간 재시작이 없는지도 확인
+- 동영상 편집기: `scripts/vechip.py`. 칩 목록에 `SM8750P`가 없어 스스로 닫히던 것을 SM8750으로 처리. `pad3.rc`에서 bind

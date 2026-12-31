@@ -1,0 +1,3 @@
+D=/data/local/tmp/oatc; rm -rf $D; mkdir -p $D; F=/system/framework; E=/system_ext/framework
+/apex/com.android.art/bin/dex2oat64 --dex-file=/data/local/tmp/new_cam.apk --dex-location=/system/priv-app/SamsungCamera/SamsungCamera.apk --oat-file=$D/SamsungCamera.odex --output-vdex=$D/SamsungCamera.vdex --instruction-set=arm64 --instruction-set-variant=generic --class-loader-context="PCL[]{PCL[$F/semextendedformat.jar]#PCL[$F/secimaging.jar]#PCL[$E/androidx.window.extensions.jar]#PCL[$E/androidx.window.sidecar.jar]#PCL[$F/worker_wrapper_compat.jar]}" --runtime-arg -Xbootclasspath:$BOOTCLASSPATH --boot-image=/system/framework/boot.art:/system/framework/boot-framework-adservices.art --runtime-arg -Xms64m --runtime-arg -Xmx1024m --compiler-filter=speed -j6
+echo rc=$?; ls -l $D

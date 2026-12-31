@@ -53,6 +53,23 @@ public final class Pad3Hw {
         return "";
     }
 
+    /** The tablet has no GPS, and an app that insists on it gets an error. Such apps get the combined location instead; not the system and Google's services, which build that location themselves. */
+    public static boolean gps(String provider) {
+        if (!"gps".equals(provider)) return false;
+        int uid = android.os.Binder.getCallingUid();
+        if (uid % 100000 < 10000) return false;
+        long id = android.os.Binder.clearCallingIdentity();
+        try {
+            Context c = ActivityThread.currentActivityThread().getSystemContext();  // ContextImpl itself is not accessible
+            String n = c.getPackageManager().getNameForUid(uid);
+            return n != null && !n.startsWith("com.google.uid.shared") && !n.startsWith("com.google.android.gms");
+        } catch (Throwable e) {
+            return false;
+        } finally {
+            android.os.Binder.restoreCallingIdentity(id);
+        }
+    }
+
     static void matrix(int level, float[] m) {
         DisplayTransformManager d = LocalServices.getService(DisplayTransformManager.class);
         if (d == null) { Slog.w(TAG, "no DisplayTransformManager"); return; }
