@@ -174,6 +174,7 @@ public final class Pad3Hw {
             speed(r);
             sWatching = true;
             Pad3Pen.start(c);
+            Pad3Rate.start(c);
             clock(c);
             touch(r);
         } catch (Throwable e) { Slog.e(TAG, "touch watcher", e); }

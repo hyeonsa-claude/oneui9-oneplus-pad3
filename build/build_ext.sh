@@ -18,6 +18,7 @@ put out/mixer_paths.xml pad3/mixer_paths.xml 0:0 644 vendor_configs_file
 put $R/../downloads/camera-feature.xml pad3/camera-feature.xml 0:0 644 system_file
 cp out/cam.apk $X/pad3/cam.apk; chown 0:0 $X/pad3/cam.apk; chmod 644 $X/pad3/cam.apk; setfattr -n security.selinux -v u:object_r:system_file:s0 $X/pad3/cam.apk
 FC=$X/etc/selinux/system_ext_file_contexts; grep -q themecenter $FC || printf '\n/data/overlays(/.*)? u:object_r:themecenter_data_file:s0\n/data/overlays/jsonfiles(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n/data/overlays/preferences(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n' >> $FC
+grep -q aasa $FC || printf '/data/system/\\.aasa/databases(/.*)? u:object_r:sec_pass_data_file:s0\n' >> $FC
 grep -q app_fonts $FC || printf '/data/app_fonts(/.*)? u:object_r:app_fonts_data_file:s0\n' >> $FC
 mkdir -p out/pw $X/pad3/sku_sun; python3 -I $1/pwmerge.py . out/pw
 for f in passwd group; do put out/pw/$f pad3/$f 0:0 644 vendor_configs_file; done

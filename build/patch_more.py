@@ -7,7 +7,7 @@ for c in ('com/android/server/knox/dar/ddar/ta/TAProxy','com/android/server/ente
 K='Lcom/android/server/health/Pad3Hw;->'
 W=T+'jw/'; shutil.rmtree(W,ignore_errors=True); os.makedirs(W+'c'); os.makedirs(W+'d')
 import glob
-src=[R+'/java/com/android/server/health/Pad3Hw.java',R+'/java/com/android/server/health/Pad3Pen.java']+glob.glob(R+'/stub/**/*.java',recursive=True)
+src=[R+'/java/com/android/server/health/Pad3Hw.java',R+'/java/com/android/server/health/Pad3Pen.java',R+'/java/com/android/server/health/Pad3Rate.java']+glob.glob(R+'/stub/**/*.java',recursive=True)
 subprocess.run(['javac','--release','17','-d',W+'c']+src,check=True)
 subprocess.run(['java','-cp','/root/port/d8/r8.jar','com.android.tools.r8.D8','--min-api','34','--release','--output',W+'d',*glob.glob(W+'c/com/android/server/health/Pad3*.class')],check=True)
 subprocess.run(['bash',R+'/refcheck.sh',R],check=True)  # a wrong stub once crashed system_server
@@ -130,3 +130,35 @@ head(BU,'.method public static readNode(Ljava/lang/String;Z)Ljava/lang/String;',
     :pad3_real
 """)
 edit(BU,'    invoke-static {p0}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I\n','    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z\n\n    move-result v0\n\n    if-eqz v0, :pad3_num\n\n    const/4 p0, -0x1\n\n    return p0\n\n    :pad3_num\n    invoke-static {p0}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I\n')
+
+# 144 Hz in the apps OnePlus lists for this panel
+Q='Lcom/android/server/health/Pad3Rate;->'; MD='com/android/server/display/mode/DisplayModeDirector'; SP='L'+MD+'$DesiredDisplayModeSpecs;'
+head(MD,'.method public final getDesiredDisplayModeSpecs(I)'+SP,f"""
+    invoke-static/range {{p0 .. p1}}, {Q}director(L{MD};I)V
+""")
+edit(MD,'    monitor-exit v7\n\n    return-object v18\n',f'    invoke-static/range {{v18 .. v18}}, {Q}specs({SP})V\n\n    monitor-exit v7\n\n    return-object v18\n')
+head('com/android/server/wm/ActivityTaskManagerService','.method public final setLastResumedActivityUncheckLocked(Lcom/android/server/wm/ActivityRecord;Ljava/lang/String;)V',f"""
+    iget-object v0, p1, Lcom/android/server/wm/ActivityRecord;->packageName:Ljava/lang/String;
+
+    invoke-static {{v0}}, {Q}focus(Ljava/lang/String;)V
+""")
+
+# double tap on the pen's barrel arrives over Bluetooth (Pad3Pen) and starts Samsung's own S Pen double tap action
+SG='com/android/server/smartclip/SpenGestureManagerService'
+p=path(SG+'$4'); s=open(p).read(); i=s.index('.method public synthetic constructor <init>' if '.method public synthetic constructor <init>' in s else '<init>('); j=s.index('    return-void\n',i)
+s=s[:j]+'    invoke-static {p0}, Lcom/android/server/health/Pad3Pen;->tap(Ljava/lang/Runnable;)V\n\n'+s[j:]; open(p,'w').write(s); print('patched pen tap')
+head(SG+'$4','.method public final run()V',f"""
+    iget-object v0, p0, L{SG}$4;->this$0:L{SG};
+
+    iget-object v1, v0, L{SG};->mLastDoubleTapPosition:Landroid/graphics/Point;
+
+    if-nez v1, :pad3_pos
+
+    new-instance v1, Landroid/graphics/Point;
+
+    invoke-direct {{v1}}, Landroid/graphics/Point;-><init>()V
+
+    iput-object v1, v0, L{SG};->mLastDoubleTapPosition:Landroid/graphics/Point;
+
+    :pad3_pos
+""")

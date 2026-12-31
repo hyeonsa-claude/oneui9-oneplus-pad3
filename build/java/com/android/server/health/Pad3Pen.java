@@ -38,7 +38,8 @@ public final class Pad3Pen extends BluetoothGattCallback {
     static final UUID SVC = UUID.fromString("0783b03e-8535-b5a0-7140-a304d2495cb7"), PRESS = UUID.fromString("0783b03e-8535-b5a0-7140-a304d2495cbb"),
             SPEED = UUID.fromString("0783b03e-8535-b5a0-7140-a304d2495cbc"), CCC = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"),
             BAT = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"), LEVEL = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb"),
-            ISVC = UUID.fromString("18092dbc-2a69-11ec-8d3d-0242ac130003"), ICHAR = UUID.fromString("18093046-2a69-11ec-8d3d-0242ac130003");
+            ISVC = UUID.fromString("18092dbc-2a69-11ec-8d3d-0242ac130003"), ICHAR = UUID.fromString("18093046-2a69-11ec-8d3d-0242ac130003"),
+            TSVC = UUID.fromString("18093398-2a69-11ec-8d3d-0242ac130003"), TAP = UUID.fromString("180938ac-2a69-11ec-8d3d-0242ac130003");
     static final byte[] KEEP = {(byte) 0xaa, 2, 0, 0}, STATUS = {0x2c, (byte) 0x90, 1, 1};
     static final int NODE_CONNECTED = 32, NODE_BT = 169;
 
@@ -55,7 +56,7 @@ public final class Pad3Pen extends BluetoothGattCallback {
     String mAddress;
     // GATT session
     BluetoothGatt mGatt;
-    BluetoothGattCharacteristic mPress, mSpeed, mIface;
+    BluetoothGattCharacteristic mPress, mSpeed, mIface, mTap;
     final ArrayDeque<BluetoothGattDescriptor> mCcc = new ArrayDeque<>();
     final ArrayDeque<Object[]> mWrites = new ArrayDeque<>();
     boolean mReady, mBusy;
@@ -75,6 +76,8 @@ public final class Pad3Pen extends BluetoothGattCallback {
     }
 
     /** Called once from system_server. */
+    static boolean linked() { Pad3Pen p = sPen; return p != null && p.mLinked; }
+
     static synchronized void start(Context c) {
         if (sPen != null) return;
         final Pad3Pen p = sPen = new Pad3Pen(c, true);
@@ -191,6 +194,17 @@ public final class Pad3Pen extends BluetoothGattCallback {
         if (Pad3Hw.put("/sys" + DEV + "/rx_soc", Integer.toString(l))) { mLevel = l; Slog.i(TAG, "pen battery " + l); }
     }
 
+    /** Samsung's own S Pen double tap action (SpenGestureManagerService$4 hands itself over); it checks lock screen, settings and blocked apps. */
+    static volatile Runnable sTap;
+    public static void tap(Runnable r) { sTap = r; }
+
+    /** The barrel of the pen was tapped: 1 = twice (2, 3 and 4 are press, single tap and release of other pens). */
+    void clicked(int code) {
+        Slog.i(TAG, "pen tap " + code);
+        Runnable r = sTap;
+        if (code == 1 && r != null) try { r.run(); } catch (Throwable e) { Slog.e(TAG, "double tap", e); }
+    }
+
     void close(String why) {
         if (mGatt == null) return;
         Slog.i(TAG, "closing: " + why + ", packets " + mPackets + ", commands " + mCommands);
@@ -200,10 +214,10 @@ public final class Pad3Pen extends BluetoothGattCallback {
         }
         BluetoothGatt g = mGatt;
         mGatt = null;
-        mPress = mSpeed = mIface = null;
+        mPress = mSpeed = mIface = mTap = null;
         mCcc.clear();
         mWrites.clear();
-        mReady = mBusy = mLinked = mDiscovering = false;
+        mReady = mBusy = mLinked = mDiscovering = false; Pad3Rate.update();
         mPackets = mCommands = 0;
         g.close();
     }
@@ -215,22 +229,23 @@ public final class Pad3Pen extends BluetoothGattCallback {
 
     @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
         if (g != mGatt) return;
-        if (state == 2) { mLinked = true; Slog.i(TAG, "link up"); linked(g); }
+        if (state == 2) { mLinked = true; Pad3Rate.update(); Slog.i(TAG, "link up"); linked(g); }
         else if (state == 0) { close("link down, status " + status); poke(2000); }
     }
 
     @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
         if (g != mGatt) return;
         if (status != 0) { fail("discovery status " + status); return; }
-        BluetoothGattService s = g.getService(SVC), t = g.getService(ISVC);
+        BluetoothGattService s = g.getService(SVC), t = g.getService(ISVC), u = g.getService(TSVC);
         mPress = s == null ? null : s.getCharacteristic(PRESS);
         mSpeed = s == null ? null : s.getCharacteristic(SPEED);
         mIface = t == null ? null : t.getCharacteristic(ICHAR);
-        for (BluetoothGattCharacteristic c : new BluetoothGattCharacteristic[] {mPress, mIface}) {
+        mTap = u == null ? null : u.getCharacteristic(TAP);
+        for (BluetoothGattCharacteristic c : new BluetoothGattCharacteristic[] {mPress, mIface, mTap}) {
             BluetoothGattDescriptor d = c == null ? null : c.getDescriptor(CCC);
             if (d != null) { g.setCharacteristicNotification(c, true); mCcc.add(d); }
         }
-        Slog.i(TAG, "services: pressure " + (mPress != null) + ", speed " + (mSpeed != null) + ", status " + (mIface != null));
+        Slog.i(TAG, "services: pressure " + (mPress != null) + ", speed " + (mSpeed != null) + ", status " + (mIface != null) + ", double tap " + (mTap != null));
         if (mCcc.isEmpty()) { close("no pen services"); return; }
         nextCcc(g);
     }
@@ -243,9 +258,9 @@ public final class Pad3Pen extends BluetoothGattCallback {
     @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
         if (g != mGatt) return;
         if (status != 0) {
-            if (d.getCharacteristic() != mIface || mPress == null) { fail("notification status " + status); return; }
-            Slog.w(TAG, "no pen status notifications: " + status);
-            mIface = null;
+            if (d.getCharacteristic() == mTap && mTap != null) { Slog.w(TAG, "no double tap notifications: " + status); mTap = null; }
+            else if (d.getCharacteristic() != mIface || mPress == null) { fail("notification status " + status); return; }
+            else { Slog.w(TAG, "no pen status notifications: " + status); mIface = null; }
         }
         if (!mCcc.isEmpty()) nextCcc(g);
         else if (!g.requestMtu(100)) ready();
@@ -291,6 +306,7 @@ public final class Pad3Pen extends BluetoothGattCallback {
             } else if (!mHalOn) Slog.i(TAG, "status " + hex(v));
             return;
         }
+        if (TAP.equals(c.getUuid())) { if (v.length > 0) clicked(v[0]); return; }
         if (!PRESS.equals(c.getUuid())) return;
         if (mPackets++ == 0 || !mHalOn) Slog.i(TAG, "pen data " + v.length + " bytes " + (mHalOn ? "" : hex(v)));
         // every sixth pressure packet is acknowledged

@@ -55,7 +55,8 @@
 (allow system_server vendor_sysfs_usb_supply (dir (search)))
 (allow system_server vendor_sysfs_usb_supply (file (getattr open read write)))
 (allow system_server vendor_sysfs_usb_supply (lnk_file (read getattr)))
-(allow init vendor_sysfs_usb_supply (file (getattr setattr)))
+(allow init vendor_sysfs_usb_supply (file (getattr setattr open write)))
+(allow init vendor_sysfs_usb_supply (lnk_file (read getattr)))
 (allow init vendor_sysfs_usb_supply (dir (search)))
 ;; Pad3Pen in system_server: pen data between Bluetooth and the touch HAL, pen battery level to its charger
 (allow system_server hal_oplus_touch_aidl_service (service_manager (find)))

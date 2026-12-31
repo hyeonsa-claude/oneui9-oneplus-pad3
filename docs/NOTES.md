@@ -249,3 +249,4 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - `loudcheck.sh`: 돌비가 켜져 있으면 작은 소리가 커져 첫 기준에 걸린다. 더 작은 시험음을 `WAV=`로 준다. 중간에 실패하면 잠금이 겹치므로 태블릿을 재시작한 뒤 다시 할 것
 - 시험이 끝나면 `svc power stayon false`, `cmd window user-rotation free`, 음량을 되돌릴 것
 - 저장소가 공개일 수 있다. 펌웨어가 든 릴리즈는 초안으로만 올리고 게시는 사용자가 정한다
+- 순정 기능 대조는 세 곳을 본다: oplus-services smali의 `/proc`·`/sys` 쓰기, `my_product` 설정 XML, 순정 앱 smali의 BLE UUID. 순정 설정 메뉴에만 있는 스위치(예: `otg_switch`)는 One UI에서 꺼진 채 남는다.

@@ -28,7 +28,7 @@
 - [x] perfmond의 critical 해제, 초기 설정 화면 생략
 - [x] 시험용: 이 PC의 ADB 키를 /product/etc/security/adb_keys에 등록. 정식판에서는 반드시 제거
 - [x] 시험 키로 AVB 서명, D:/oneui_port/build1/oneui9_pad3_test1.zip
-- [x] 화면과 기기 속성: 주사율은 순정과 같은 120 Hz 상한(test17~19 비교), 속성은 갤럭시탭으로 맞춤
+- [x] 화면과 기기 속성: 주사율은 평소 120 Hz(순정과 같음), 지정 앱에서는 144 Hz(아래 "추가 점검"), 속성은 갤럭시탭으로 맞춤
 - 참고: OnePlus에 없는 삼성 전용 HAL이 많음(sysinput, displayquality, vaultkeeper 등). 부팅 정지 원인 1순위
 
 ## 5. 시험 반복
@@ -74,7 +74,7 @@
 - [x] test17: 손대지 않고 부팅. 앱 충돌 없음, keystore2 재시작 없음
 - [x] 설정 화면 349개를 am start로 열어 봄: 충돌 2개. APN_SETTINGS(이동통신 없는 기기), ACTION_APP_NOTIFICATION_REDACTION(초기 설정용 화면 테마 필요). 둘 다 일반 메뉴에서 들어가는 화면이 아니라 그대로 둠
 - [x] 순정과 같은 방법으로 측정(bench.sh, ktune): CPU 단일 17868/17345, 8스레드 89408/91121, GPU 167/167 frames/s(One UI/순정). 스크롤은 둘 다 120 Hz
-      - 순정도 렌더 상한은 120 Hz(144는 패널 범위 표기뿐) -> 144 Hz 수정은 하지 않음
+      - (정정) 순정은 평소 120 Hz지만, 지정된 앱 68개에서는 펜이 연결돼 있지 않을 때 144 Hz를 씀 -> `Pad3Rate.java`로 옮김
       - 커널 설정 차이는 CPU 최대 클록뿐. 순정 2.92/3.51 GHz, One UI 3.53/4.32 GHz. 부하 중 발열 제한은 같은 값(2.4 GHz대)
       - 저장소 읽기 2.5 GB/s, 순정 3.2 GB/s. DSU가 /data 안의 파일로 도는 영향으로 추정, 미확인
 - [x] test18: 순정처럼 zram 12 GB(lz4). services.jar와 카메라를 미리 컴파일해 넣음(교체본은 그전까지 컴파일 안 된 상태로 돌고 있었음). 삼성 USB 드라이버가 없어 5초마다 재시작하던 ss_conn_daemon2, 진단용 DR-daemon 끔
@@ -177,3 +177,14 @@
 - [x] `/data/app_fonts` 폴더와 레이블
 - [x] 최종본을 태블릿에 데이터 유지로 설치하고 재점검, 배포 zip `_v1.1` 제작
 - 배포: `mkrel.sh` -> `mkzip.py` -> split -> `zipcheck.py` -> `relup.sh v1.1 split11 relnotes11.md`(초안으로만 올림)
+
+## 추가 점검: 순정 기능 대조 (2026-12-31 낮, 배포 zip v1.1 이후)
+- [x] 144 Hz: 순정 `refresh_rate_config.xml`의 rateId 4 앱 68개가 앞에 있고 펜이 연결돼 있지 않을 때만. `Pad3Rate.java`, `DisplayModeDirector`와 `ActivityTaskManagerService`에 연결
+- [x] 터치 방향: 화면 회전을 `/proc/touchpanel/oplus_tp_direction`에 씀(회전 1→1, 3→2, 나머지 0)
+- [x] 펜 몸통 두 번 두드리기: 펜이 블루투스 특성 180938ac로 알림(첫 바이트 1). `Pad3Pen.clicked`가 삼성의 `SpenGestureManagerService$4`를 실행
+- [x] USB 장치(OTG): 순정은 설정의 스위치가 `/sys/class/oplus_chg/usb/otg_switch`에 1을 씀. One UI에는 그 메뉴가 없어 부팅 때 자동으로 켬(`pad3.rc`). 순정과 달리 10분 뒤 자동으로 꺼지지 않음
+- [x] `com.samsung.aasaservice` 충돌: `/data/system/.aasa/databases` 폴더와 레이블을 부팅 때 만듦
+- 확인만 함: 스피커 좌우는 이미 회전을 따라감(HAL 로그 `updateScreenRotation`), 키보드 케이스 드라이버는 동작 중, 돌비 비전·HDR 등록됨
+- 옮기지 않음: aptX HD와 LHDC(삼성 블루투스 프로그램에 없음)
+- 미시험: 실제 두 번 두드리기, 실제 USB 메모리, 키보드 케이스, 이어폰, 80 W 충전, 자석 커버
+- `bench.sh`는 `svc power stayon usb`를 남기므로 끝난 뒤 `svc power stayon false`

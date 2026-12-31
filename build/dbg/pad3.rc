@@ -168,3 +168,13 @@ on early-init
 on post-fs-data
     mkdir /data/app_fonts 0775 system system
     restorecon --recursive /data/app_fonts
+
+# Samsung's app policy service (spam and harmful app lists) keeps databases here; the label that lets it write is in Samsung's vendor policy
+on post-fs-data
+    mkdir /data/system/.aasa 0700 system system
+    mkdir /data/system/.aasa/databases 0700 system system
+    restorecon --recursive /data/system/.aasa/databases
+
+# USB drives, mice and other USB devices: OnePlus keeps the port's host side off until its own settings switch is used, One UI has no such switch
+on property:sys.boot_completed=1
+    write /sys/class/oplus_chg/usb/otg_switch 1
