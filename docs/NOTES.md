@@ -260,3 +260,9 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - system_server 코드에서 `android.app.ContextImpl` 메서드를 직접 부르지 말고 `Context`로 받을 것
 - 진단 셸에서 앱 화면 기준의 마운트를 보려면 `nsenter -t <mediaserver64 pid> -m --`
 - 삼성 앱이 충돌 기록 없이 바로 닫히면 앱 스스로 `finish`한 것이다. 버튼을 누른 직후의 그 앱 로그를 볼 것(동영상 편집기: `Chipset info is UNKNOWN`)
+
+## 다른 포팅 버그 대조에서 배운 것 (v1.3 이후)
+- 삼성 코드는 칩 이름이 정확히 `SM8750`일 때만 맞음. 이 기기는 `SM8750P`. 라이브러리에서 속성 이름을 `ro.pad3.chip`으로 바꿔 해결
+- 밝기는 느낌이 아니라 `bri_measure.sh`로 단계별 니트를 재서 확인
+- 외부 프로그램이 로그 없이 실패하면 SELinux의 capability(setgid 등)부터 의심. dontaudit이라 기록이 없음
+- `/system/bin` 파일을 bind로 바꿀 때는 해당 레이블에 init의 mounton 허용이 필요

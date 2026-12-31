@@ -197,7 +197,7 @@
 - 시험 중 한 번 system_server가 반복 재시작함(`ContextImpl`은 접근 불가 클래스). `rescue.sh`로 v1.2를 되돌림. `refcheck.sh`에 검사 추가, `round.sh`는 부팅 뒤 25초간 재시작이 없는지도 확인
 - 동영상 편집기: `scripts/vechip.py`. 칩 목록에 `SM8750P`가 없어 스스로 닫히던 것을 SM8750으로 처리. `pad3.rc`에서 bind
 
-## 갤러리의 다른 태블릿 포팅 버그 대조 (2026-12-31 밤, 배포 zip v1.3 이후)
+## 갤러리의 다른 태블릿 포팅 버그 대조 (2026-12-31 밤, 배포 zip v1.4)
 - [x] 밝기: `panel.py`(삼성 밝기 표를 순정 측정표로 다시 계산), `pwrapk.py`(오버레이), `Pad3Panel.smali`(`LocalDisplayAdapter` 연결). 측정은 `bri_measure.sh`
 - [x] 손전등 5단계: `torchpatch.py`가 cameraserver에서 4로 제한. bind에는 `(allow init cameraserver_exec (file (mounton)))` 필요
 - [x] 모니터 소리: 커널에 `/sys/class/switch` 신호가 없어 `Pad3DpAudio.smali`가 extcon을 감시
