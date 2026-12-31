@@ -240,3 +240,12 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - 루트 없는 최종본의 bugreport에는 커널 로그가 앞부분만 들어 있다. 전체는 `swapfinal.sh finaldbg system_ext` -> `q.sh`로 dmesg -> `kshape.py` -> `swapfinal.sh final system_ext`(데이터 유지). swapfinal에는 120초 가까이 주고 도중에 끊지 말 것
 - 화면 자동 점검 때는 오류 창을 숨겨야 한다(`hide_error_dialogs`). 결과의 창 이름이 모두 같은 앱 이름뿐이면 점검이 막힌 것이다
 - 순정 그대로인 커널과 드라이버가 내는 메시지(순정 부팅 로그와 직접 비교하지는 않음): BPF Invalid name_offset, touchpanel/novatek 재시도, aw882xx 기본값, OPLUS_CHG, spmi WARNING, 1단계 fsck.f2fs 없음, 시험용 모듈 로드
+
+## v1.1에서 배운 점 (2026-12-31)
+- objdump의 PLT 이름은 어긋날 수 있다. 라이브러리의 호출 지점을 고칠 때는 GOT 재배치로 어떤 함수인지 확인할 것(한 번 strlen을 고칠 뻔했다)
+- `BattUtils`의 노드 읽기를 막을 때 `batt_full_capacity`(배터리 보호)는 제외해야 한다
+- 커버 시험: uinput 스위치와 센서 주입은 되지 않는다. 진단 빌드에만 임시 설정값 감시를 넣어 `notifyCoverSwitchStateChanged`를 부르고, 끝나면 코드를 지울 것
+- `setsweep.sh`: `/data/local/tmp/act2.txt`를 읽는다. `settings.panel.*`은 빼고 돌릴 것. 패널이 계속 떠서 뒤의 화면을 가린다
+- `loudcheck.sh`: 돌비가 켜져 있으면 작은 소리가 커져 첫 기준에 걸린다. 더 작은 시험음을 `WAV=`로 준다. 중간에 실패하면 잠금이 겹치므로 태블릿을 재시작한 뒤 다시 할 것
+- 시험이 끝나면 `svc power stayon false`, `cmd window user-rotation free`, 음량을 되돌릴 것
+- 저장소가 공개일 수 있다. 펌웨어가 든 릴리즈는 초안으로만 올리고 게시는 사용자가 정한다

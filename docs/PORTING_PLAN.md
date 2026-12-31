@@ -169,3 +169,11 @@
 - [x] OnePlus 라이브러리만 읽는 설정값 이름 9개를 등록해 거부 로그 제거
 - [x] 배포 폴더와 설치 프로그램: `mkrel.sh`, `dist/`, `mkzip.py`
 - 한 번 반복: `svcjar.sh` -> `dexuser.sh <jar>` -> `round.sh dbg` (약 3분, 데이터 유지). 최종본은 `round.sh "" build` -> `mkrel.sh`
+
+## v1.1 (2026-12-31)
+- [x] 삼성 부품 검색 제거: `nolookup.py`(라이브러리 4개가 바로 "없음"을 답함), 빈 센서 허브 선언, BLE S펜 기능값 삭제, `Pad3Hw.absent/batteryRead`(배터리 노드)
+- [x] 자석 커버: `CoverManagerServiceImpl`이 센서 종류 33171002(0 닫힘, 1 열림)를 듣게 함
+- [x] 배터리 용량: `pwrapk.py`로 프레임워크 RRO의 전력 정보를 12140으로
+- [x] `/data/app_fonts` 폴더와 레이블
+- [x] 최종본을 태블릿에 데이터 유지로 설치하고 재점검, 배포 zip `_v1.1` 제작
+- 배포: `mkrel.sh` -> `mkzip.py` -> split -> `zipcheck.py` -> `relup.sh v1.1 split11 relnotes11.md`(초안으로만 올림)

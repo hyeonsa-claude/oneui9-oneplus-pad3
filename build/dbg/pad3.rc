@@ -152,3 +152,19 @@ on property:sys.boot_completed=1
 # processing speed setting (Pad3Hw)
 on boot
     chown system system /sys/class/kgsl/kgsl-3d0/min_pwrlevel
+
+# Samsung-only security and performance parts are absent: these libraries say so at once instead of asking for them again and again
+on early-init
+    mount none /system_ext/lib64/pad3/libhyperintf.so /system/lib64/libhyperintf.so bind
+    mount none /system_ext/lib64/pad3/aidl_comm_kg_client.so /system/lib64/aidl_comm_kg_client.so bind
+    mount none /system_ext/lib64/pad3/libvkmanager.so /system/lib64/libvkmanager.so bind
+    mount none /system_ext/lib64/pad3/lib.engmode.samsung.so /system/lib64/lib.engmode.samsung.so bind
+    # no Samsung sensor hub
+    mount none /system_ext/pad3/empty.xml /system/etc/permissions/com.sec.feature.sensorhub_level29.xml bind
+    # battery capacity of this tablet
+    mount none /system_ext/pad3/fwrro.apk /product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk bind
+
+# fonts from the Galaxy Store
+on post-fs-data
+    mkdir /data/app_fonts 0775 system system
+    restorecon --recursive /data/app_fonts

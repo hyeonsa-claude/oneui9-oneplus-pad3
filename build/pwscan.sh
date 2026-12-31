@@ -1,0 +1,1 @@
+tr -d '\r' < "$1/private_words.txt" | sed '/^\s*$/d' > /root/pw.txt; for i in system_ext; do echo "$i private hits: $(LC_ALL=C grep -aicF -f /root/pw.txt /mnt/d/oneui_port/final/$i.img)"; done; LC_ALL=C grep -aoicF android /mnt/d/oneui_port/final/system_ext.img | sed 's/^/control: /'; rm /root/pw.txt

@@ -94,3 +94,39 @@ body('com/android/server/chimera/ppn/PerProcessNandswap$ZramInfo','.method publi
 # white balance sliders: the code only writes when Samsung's node exists; Pad3Hw answers for it
 p=path(M); s=open(p).read(); i=s.index('AP setWhiteBalanceMode : Main RGB offset ('); g=re.compile(r'    invoke-static \{v8\}, Lcom/android/server/BatteryService\$\$ExternalSyntheticOutline0;->m\(Ljava/lang/String;\)Z\n(?:\s*\n)*    move-result p1\n').search(s,i); assert g and g.start()-i<6000
 s=s[:g.end()]+'\n    const/4 p1, 0x1\n'+s[g.end():]; open(p,'w').write(s); print('patched white balance')
+
+# magnetic cover: Samsung's own code for a cover sensor (0 = closed, 1 = open), pointed at the sensor of the Pad 3 (same values, wake-up sensor)
+CV='com/android/server/sepunion/cover/CoverManagerServiceImpl'; p=path(CV); s=open(p).read()
+a='    const p2, 0x10040\n'; b='    invoke-virtual {p1, p2}, Landroid/hardware/SensorManager;->getDefaultSensor(I)Landroid/hardware/Sensor;\n'
+assert s.count(a)==1 and s.count(b)==1
+s=s.replace(a,'    const p2, 0x1fa263a\n\n    const/4 v1, 0x1\n').replace(b,'    invoke-virtual {p1, p2, v1}, Landroid/hardware/SensorManager;->getDefaultSensor(IZ)Landroid/hardware/Sensor;\n')
+a='    iput-boolean v1, v0, L'+CV+';->mSupportHallIcSensor:Z\n'; assert s.count(a)==1
+s=s.replace(a,'    const/4 v1, 0x1\n\n'+a); open(p,'w').write(s); print('patched cover sensor')
+
+# battery nodes of Samsung drivers that this kernel does not have: no failed reads and writes
+BU='com/android/server/battery/BattUtils'
+head(BU,'.method public static writeNode(Ljava/lang/String;Ljava/lang/String;)Z',f"""
+    invoke-static {{p0}}, {K}absent(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-eqz v0, :pad3_there
+
+    const/4 v0, 0x0
+
+    return v0
+
+    :pad3_there
+""")
+head(BU,'.method public static readNode(Ljava/lang/String;Z)Ljava/lang/String;',f"""
+    invoke-static {{p0}}, {K}batteryRead(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    if-eqz v0, :pad3_real
+
+    return-object v0
+
+    :pad3_real
+""")
+edit(BU,'    invoke-static {p0}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I\n','    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z\n\n    move-result v0\n\n    if-eqz v0, :pad3_num\n\n    const/4 p0, -0x1\n\n    return p0\n\n    :pad3_num\n    invoke-static {p0}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I\n')

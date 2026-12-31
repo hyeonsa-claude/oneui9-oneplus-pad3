@@ -39,6 +39,20 @@ public final class Pad3Hw {
         } catch (Exception e) { return -1; }
     }
 
+    /** Nodes of Samsung's own charger and gauge drivers; the charge limit node is handled by batteryNode. */
+    public static boolean absent(String p) {
+        return p != null && !p.endsWith("/batt_full_capacity") && (p.startsWith("/sys/class/power_supply/") || p.contains("sys/class/sec/")) && !new java.io.File(p).exists();
+    }
+
+    /** Null: read the node as usual. The charge cycle count has another name here; the rest of the missing nodes read as empty. */
+    public static String batteryRead(String p) {
+        if (!absent(p)) return null;
+        if (p.endsWith("/battery/battery_cycle")) {
+            try { return Long.toString(number("/sys/class/power_supply/battery/cycle_count")); } catch (Exception e) { return ""; }
+        }
+        return "";
+    }
+
     static void matrix(int level, float[] m) {
         DisplayTransformManager d = LocalServices.getService(DisplayTransformManager.class);
         if (d == null) { Slog.w(TAG, "no DisplayTransformManager"); return; }

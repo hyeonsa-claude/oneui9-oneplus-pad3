@@ -18,6 +18,7 @@ put out/mixer_paths.xml pad3/mixer_paths.xml 0:0 644 vendor_configs_file
 put $R/../downloads/camera-feature.xml pad3/camera-feature.xml 0:0 644 system_file
 cp out/cam.apk $X/pad3/cam.apk; chown 0:0 $X/pad3/cam.apk; chmod 644 $X/pad3/cam.apk; setfattr -n security.selinux -v u:object_r:system_file:s0 $X/pad3/cam.apk
 FC=$X/etc/selinux/system_ext_file_contexts; grep -q themecenter $FC || printf '\n/data/overlays(/.*)? u:object_r:themecenter_data_file:s0\n/data/overlays/jsonfiles(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n/data/overlays/preferences(/.*)? u:object_r:themecenter_sensitive_data_file:s0\n' >> $FC
+grep -q app_fonts $FC || printf '/data/app_fonts(/.*)? u:object_r:app_fonts_data_file:s0\n' >> $FC
 mkdir -p out/pw $X/pad3/sku_sun; python3 -I $1/pwmerge.py . out/pw
 for f in passwd group; do put out/pw/$f pad3/$f 0:0 644 vendor_configs_file; done
 setfattr -h -n security.selinux -v u:object_r:vendor_configs_file:s0 $X/pad3/sku_sun
@@ -45,7 +46,12 @@ put $R/dbg/touchpanel.kl usr/keylayout/touchpanel.kl 0:0 644 system_file
 # the pen also registers a full HID keyboard, which hides the on-screen keyboard; its layout has no letter keys
 put $R/dbg/keylayout/Vendor_22d9_Product_386a.kl usr/keylayout/Vendor_22d9_Product_386a.kl 0:0 644 system_file
 for d in usr usr/keylayout; do chmod 755 $X/$d; setfattr -n security.selinux -v u:object_r:system_file:s0 $X/$d; done
-sed -e '/BIOAUTH_CONFIG_FINGERPRINT_FEATURES/d' -e 's#^</SecFloatingFeatureSet>#    <SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>TRUE</SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>\n&#' s/system/system/etc/floating_feature.xml > out/floating_feature.xml; put out/floating_feature.xml pad3/floating_feature.xml 0:0 644 system_file
+# parts of a Samsung tablet that are not here: Bluetooth S Pen (Air actions), wake-word chip firmware
+sed -E -e '/BIOAUTH_CONFIG_FINGERPRINT_FEATURES|COMMON_CONFIG_BLE_SPEN_SPEC|COMMON_SUPPORT_BLE_SPEN|BIXBY_CONFIG_CUSTOM_FIRMWARE|BIXBY_SUPPORT_BIXBYKWD|BIXBY_SUPPORT_CUSTOM_WAKEUP/d' -e 's/, unbundled_spec=remote//' -e 's#^</SecFloatingFeatureSet>#    <SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>TRUE</SEC_FLOATING_FEATURE_SYSTEM_SUPPORT_ENHANCED_PROCESSING>\n&#' s/system/system/etc/floating_feature.xml > out/floating_feature.xml; put out/floating_feature.xml pad3/floating_feature.xml 0:0 644 system_file
+! grep -qE 'BLE_SPEN|BIXBYKWD|unbundled_spec' out/floating_feature.xml
+echo '<permissions/>' > out/empty.xml; put out/empty.xml pad3/empty.xml 0:0 644 system_file
+mkdir -p out/nl; python3 -I $R/nolookup.py s/system/system/lib64 out/nl; for f in out/nl/*.so; do put $f lib64/pad3/$(basename $f) 0:0 644 system_lib_file; done
+python3 -I $R/pwrapk.py s/product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk out/fwrro.apk; put out/fwrro.apk pad3/fwrro.apk 0:0 644 system_file
 # settings names only OnePlus libraries read; unregistered names made every program log a denied access
 PC=$X/etc/selinux/system_ext_property_contexts; sed -i '/^# pad3 names/,/^# pad3 names end/d' $PC; [ -z "$(tail -c1 $PC)" ] || echo >> $PC
 { echo '# pad3 names'; for n in persist.sys.oplus.swordfish_zlib ro.oplus.vpp.wechatsr.enable ro.oplus.image.my_engineering.type ro.oplus.audio.aidl_volume ro.sys.engineering.pre ro.build.release_type persist.sys.assert.panic persist.camera.assert.panic vendor.dolby.dap.param.tee; do ! grep -qE "^$n[[:space:]]" s/system/system/etc/selinux/plat_property_contexts o/vendor/etc/selinux/vendor_property_contexts || exit 1; echo "$n u:object_r:build_prop:s0 exact string"; done; echo '# pad3 names end'; } >> $PC
