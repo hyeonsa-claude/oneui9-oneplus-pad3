@@ -266,3 +266,5 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - 밝기는 느낌이 아니라 `bri_measure.sh`로 단계별 니트를 재서 확인
 - 외부 프로그램이 로그 없이 실패하면 SELinux의 capability(setgid 등)부터 의심. dontaudit이라 기록이 없음
 - `/system/bin` 파일을 bind로 바꿀 때는 해당 레이블에 init의 mounton 허용이 필요
+- `SET_ALARM` 인텐트는 알람을 바로 저장한다. 시험에 쓰지 말고, 끝낼 때 `dumpsys alarm | grep clockpackage.alarm.EXPLICIT`로 남은 알람이 없는지 확인한다
+- vendor를 바꾸면 삼성 vendor의 build.prop 값도 사라진다. 기본 소리 이름(`ro.config.*`)은 system_ext에 다시 넣는다

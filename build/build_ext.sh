@@ -75,9 +75,10 @@ import sys,re
 c,n=sys.argv[1:]; s=open(c,encoding='utf8').read(); s=re.sub(r';; pad3 fixes begin.*?;; pad3 fixes end\n','',s,flags=re.S)
 open(c,'w',encoding='utf8',newline='\n').write(s.rstrip()+'\n;; pad3 fixes begin\n'+open(n,encoding='utf8').read().replace('\r','')+';; pad3 fixes end\n')
 P
+# default sounds: Samsung names them in its vendor image; without them the alarm tone was empty (shown as silent, but another tone rang)
 # pad3 identity: the system is Galaxy Tab S9 (SM-X710) firmware, but brand/manufacturer/device fell back to OnePlus vendor values
 sed -i '/^# pad3 identity/,/^# pad3 identity end/d' $X/etc/build.prop
-printf '%s\n' '# pad3 identity' ro.product.brand=samsung ro.product.manufacturer=samsung ro.product.model=SM-X710 ro.product.name=gts9wifixx ro.product.device=gts9wifi ro.build.product=gts9wifi ro.pad3.chip=SM8750 wlan.wfd.hdcp=disable '# pad3 identity end' >> $X/etc/build.prop
+printf '%s\n' '# pad3 identity' ro.product.brand=samsung ro.product.manufacturer=samsung ro.product.model=SM-X710 ro.product.name=gts9wifixx ro.product.device=gts9wifi ro.build.product=gts9wifi ro.pad3.chip=SM8750 wlan.wfd.hdcp=disable ro.config.ringtone=Galaxy_Bells.ogg ro.config.notification_sound=Spaceline.ogg ro.config.alarm_alert=Homecoming.ogg ro.config.media_sound=Media_preview_Over_the_horizon.ogg ro.config.ringtone_2=Atomic_Bell.ogg ro.config.notification_sound_2=Signal.ogg '# pad3 identity end' >> $X/etc/build.prop
 S=s/system/system/etc/selinux; P=s/product/etc/selinux; V=202404; M=$X/etc/selinux/mapping
 secilc -m -M true -G -N -c 30 -o out/policy$N -f /dev/null $S/plat_sepolicy.cil $S/mapping/$V.cil $S/mapping/$V.compat.cil $C $M/$V.cil $M/$V.compat.cil $P/product_sepolicy.cil $P/mapping/$V.cil o/vendor/etc/selinux/plat_pub_versioned.cil o/vendor/etc/selinux/vendor_sepolicy.cil
 echo "policy ok"

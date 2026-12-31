@@ -8,6 +8,7 @@ v=$D/com/samsung/android/camera/core2/CamCapability.smali; [ -f out/camcap.orig 
 k=$D/com/samsung/android/camera/core2/local/vendorkey; [ -f out/semreq.orig ] || cp $k/SemCaptureRequest.smali out/semreq.orig; [ -f out/semres.orig ] || cp $k/SemCaptureResult.smali out/semres.orig; cp out/semreq.orig $k/SemCaptureRequest.smali; cp out/semres.orig $k/SemCaptureResult.smali; python3 -I $1/camquiet.py $k
 y=$D/y7/m.smali; [ -f out/cammute.orig ] || cp $y out/cammute.orig; cp out/cammute.orig $y; python3 -I $1/cammute.py $y
 for t in jd/d b9/u y8/i n8/h; do o=out/$(basename $(dirname $t))_$(basename $t).orig; [ -f $o ] || cp $D/$t.smali $o; cp $o $D/$t.smali; done
+z=$D/j9/e2.smali; [ -f out/camsize.orig ] || cp $z out/camsize.orig; cp out/camsize.orig $z; z2=$D/eg/a.smali; [ -f out/camapp.orig ] || cp $z2 out/camapp.orig; cp out/camapp.orig $z2; python3 -I $1/camsize.py $z $z2
 rm -rf out/pcam; mkdir -p out/pcam; javac --release 17 -d out/pcam $1/javacam/com/samsung/android/camera/core2/Pad3Cam.java $(find $1/stubcam -name '*.java')
 java -cp d8/r8.jar com.android.tools.r8.D8 --min-api 34 --release --output out/pcam out/pcam/com/samsung/android/camera/core2/Pad3Cam.class
 java -cp "$(ls $PWD/tools/*.jar | tr '\n' ':')" com.android.tools.smali.baksmali.Main d -a 34 -o $D out/pcam/classes.dex

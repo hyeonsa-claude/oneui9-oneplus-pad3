@@ -196,3 +196,10 @@ _m=re.findall(r"startObserving\(Ljava/lang/String;\)V.*?goto :goto_\w+\s+(:cond_
 _k='    '+_m[0]+'\n'; assert _s.count(_k)==1
 open(_p,'w').write(_s.replace(_k,_k+"    iget-object v0, p0, L"+_w+";->this$0:Lcom/android/server/WiredAccessoryManager;\n\n    iget-object v0, v0, Lcom/android/server/WiredAccessoryManager;->mAudioManager:Landroid/media/AudioManager;\n\n    invoke-static {v0}, Lcom/android/server/Pad3DpAudio;->start(Landroid/media/AudioManager;)V\n\n"))
 shutil.copy(R+'/smali/Pad3DpAudio.smali',_p.rsplit('/',1)[0]+'/'); print('patched monitor sound')
+
+# the same number check was copied into two callers; the wireless charger and pen dock nodes they read do not exist here
+import re
+for c in ('com/android/server/BatteryService','com/android/server/battery/MultiSbpController$BatteryConnectionChecker'):
+    p=path(c); s=open(p).read()
+    s,n=re.subn(r'(    const-string/jumbo v\d+, "\[readNodeAsInt\]NumberFormatException"\n(?:\s*\n|\s*\.line \d+\n)*)    invoke-static \{v\d+, v\d+\}, Landroid/util/Slog;->e\(Ljava/lang/String;Ljava/lang/String;\)I\n',r'\1',s); assert n==1,(c,n)
+    open(p,'w').write(s); print('quiet',c)

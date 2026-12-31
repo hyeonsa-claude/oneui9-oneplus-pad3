@@ -1,5 +1,7 @@
 package com.samsung.android.camera.core2;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
@@ -170,4 +172,22 @@ public final class Pad3Cam {
     }
 
     private static final int HYPERLAPSE = 5;
+
+    /** Earlier versions of this port saved an 8 MP rear photo size that the size table no longer has; the app stopped when the ratio was changed. */
+    public static void migrate(Context c) {
+        try {
+            SharedPreferences p = c.getSharedPreferences(c.getPackageName() + "_preferences", 0);
+            String now;
+            switch (String.valueOf(p.getString("back_camera_resolution", null))) {
+                case "0": now = "32"; break;     // 3264x2448 -> 4160x3120
+                case "20": now = "33"; break;    // 3264x1836 -> 4160x2340
+                case "140": now = "79"; break;   // 2464x2464 -> 3120x3120
+                default: return;
+            }
+            p.edit().putString("back_camera_resolution", now).commit();
+            Log.i(TAG, "rear photo size updated");
+        } catch (RuntimeException e) {
+            Log.w(TAG, "rear photo size: " + e);
+        }
+    }
 }

@@ -216,3 +216,18 @@
 - 수정: `asrvpatch.py`가 이 함수를 안드로이드 표준 동작으로 바꿈(`pad3/audioserver`를 `/system/bin/audioserver`에 bind, audioserver가 바뀌면 assert로 멈춤)
 - 수정 뒤(설치본, 데이터 유지): LE Audio, A2DP, LE 마이크, 화면 공유 연결 0. 무음 재생(`btroute.sh`) 때 HAL이 `deep_buffer_out -> bt_ble_headset` 경로를 만들고, 해제하면 스피커로 돌아옴. 마지막 거절은 "BT device not connected"뿐(가짜 기기라 정상). 가짜 USB는 카드가 없어 1이 정상
 - 실제 LE Audio 이어폰에서 잘 들림(사용자 확인, 2027-01-01 00:13). 마이크는 연결과 경로까지 확인. 남은 확인: 이어폰 마이크 녹음, A2DP 이어폰, USB 헤드셋
+
+## 후면 사진 13MP와 건전지 오류 (2027-01-01, v1.6)
+- 원인: 사진 크기는 센서 목록과 삼성 앱의 크기 표(`j9/e2`) 양쪽에 있어야 함. 센서는 4160x3120, 앱은 4128x3096이라 맞는 것이 8MP뿐이었음
+- 수정: `camsize.py`가 앱 표의 4128x3096, 4128x2322, 3088x3088을 센서 크기로 바꿈. `camfeat.py`는 후면 사진 네 항목에만 적용(녹화 중 사진은 그대로)
+- 앱은 고른 크기를 번호로 저장(`back_camera_resolution`). 옛 번호(0, 20, 140)가 새 표에 없으면 비율을 바꿀 때 앱이 멈춤. `Pad3Cam.migrate`가 앱 시작 때 32, 33, 79로 바꿈
+- `camfeat.py`에 센서가 못 하는 녹화 크기 3개를 끄는 처리도 넣음(전에는 결과 파일을 손으로 고쳐 두어 다시 만들면 켜졌음)
+- 건전지: `readNodeAsInt`의 숫자 검사가 `BatteryService`와 `MultiSbpController`에도 복사돼 있음. `patch_more.py`가 오류 기록만 제거(값은 그대로 -1)
+- 시험: `ratio.sh`(비율별 촬영), `shotinfo.py`(사진을 보지 않고 크기만 확인)
+
+## 기본 알람음이 비어 있던 문제 (2027-01-01, v1.6)
+- 증상: 알람음을 고르지 않은 알람이 무음처럼 보이는데 실제로는 소리가 남(알림음 Signal, 알람 음량 11)
+- 원인: 삼성은 `ro.config.alarm_alert` 등 기본 소리 이름을 vendor의 build.prop에 둠. 이 롬은 OnePlus vendor를 써서 값이 없었고, `settings system alarm_alert`가 null이었음. 시계 앱은 이때 다른 소리로 대신함
+- 수정: `build_ext.sh`가 기본 소리 이름 6개를 system_ext의 build.prop에 넣음. 켜진 뒤 시스템이 알람음을 Homecoming으로 채움
+- 업데이트로 설치하면 첫 부팅 때 알림음이 삼성 기본값(Spaceline)으로 한 번 바뀔 수 있음
+- 시험 규칙: `SET_ALARM`은 화면만 띄워도 알람을 저장함. 시험에 쓰지 말 것. 작업을 끝낼 때 `dumpsys alarm`에 시계 알람이 남지 않았는지 확인

@@ -7,4 +7,8 @@ both={'2896x1632':'1920x1080','1088x1088':'1080x1080'}
 for m in (back,front,both):
     for a,b in m.items(): s=re.sub(r'\b%s\b'%a,b,s)
 for k,v in {'FRONT_NORMAL_CAMERA_ID':'1','FRONT_CROP_FOV_CAMERA_ID':'1','SUPPORT_SENSOR_CROP':'false'}.items(): s,n=re.subn(r'(name="%s" value=")[^"]*'%k,r'\g<1>'+v,s); assert n==1,k
+# rear photos use the full 13 MP sensor sizes (camsize.py adds them to the app's table); photos taken while recording stay smaller
+for k,v in {'PICTURE_DEFAULT_RESOLUTION':'4160x3120','RESOLUTION_4BY3_LARGE':'4160x3120','RESOLUTION_16BY9_LARGE':'4160x2340','RESOLUTION_1BY1_LARGE':'3120x3120'}.items(): s,n=re.subn(r'(name="BACK_CAMERA_%s" value=")[^"]*'%k,r'\g<1>'+v,s); assert n==1,k
+# recording sizes the sensors do not offer
+for k in ('BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1440X1440','FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1440X1440','FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160'): s,n=re.subn(r'(name="%s" value=")[^"]*'%k,r'\g<1>false',s); assert n==1,k
 open(sys.argv[2],'w',encoding='utf8',newline='\n').write(s); print(sorted(set(re.findall(r'\d{3,4}x\d{3,4}',s))))
