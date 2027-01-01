@@ -241,3 +241,10 @@
 - `vendor.dolby.mi.metadata.log`를 등록해 돌비 재생 중 초당 약 187건의 거부 로그를 없앰
 - 설치본은 v1.6 이미지에 위 변경만 더해 만들었음. `build_ext.sh`에도 같은 변경을 넣었지만 처음부터 다시 빌드해 보지는 않음
 - 남은 확인: 수정 뒤 이어폰 타이핑, 영상, 연결 해제 후 스피커 복귀, 밤새 배터리
+
+## 통화용 소리와 LE Audio 이어폰 (2027-01-02, v1.8)
+- 증상: LE Audio 이어폰을 쓰는 중 디스코드 음성채팅을 나가면 해제음만 스피커로 나감
+- 원인: 디스코드가 `clearCommunicationDevice()`를 먼저 부르고 해제음(USAGE_VOICE_COMMUNICATION 계열)을 냄. 정책 엔진의 STRATEGY_PHONE은 지정이 없을 때 마지막에 연결된 장치를 쓰지만 LE Audio 이어폰은 제외 목록에 있음. A2DP 이어폰은 제외되지 않음
+- 수정: `enginepatch.py`가 `libaudiopolicyenginedefault.so` 제외 목록(0xcfa0)의 BLE_HEADSET을 이미 목록에 있는 HEARING_AID로 바꿈
+- 확인: `build/audiotest/leroute.sh`(가상 이어폰, 무음)에서 usage 2가 스피커 -> 이어폰. `roletest.sh`에서 앱이 스피커를 고르면 스피커. 실제 디스코드 해제음은 사용자가 이어폰으로 들음
+- 설치본은 v1.7 이미지에 이 변경만 더해 만들었음. `build_ext.sh`에도 넣었지만 처음부터 다시 빌드해 보지는 않음
