@@ -68,6 +68,9 @@ python3 -I $R/asrvpatch.py s/system/system/bin/audioserver out/audioserver.1; py
 python3 -I $R/halpatch.py s/system/system/lib64/libaudiohal@aidl.so out/libaudiohal@aidl.so; put out/libaudiohal@aidl.so lib64/pad3/libaudiohal@aidl.so 0:0 644 system_lib_file
 # call sounds stay on a connected LE Audio headset when the app has not picked a device
 python3 -I $R/enginepatch.py s/system/system/lib64/libaudiopolicyenginedefault.so out/libaudiopolicyenginedefault.so; put out/libaudiopolicyenginedefault.so lib64/pad3/libaudiopolicyenginedefault.so 0:0 644 system_lib_file
+# edge panel: offer full screen, split screen and pop-up without Good Lock. launcher.odex/.vdex: dbg/dxl.sh run on the tablet with this apk
+python3 -I $R/edgepatch.py s/system/system/priv-app/TouchWizHome_2017/TouchWizHome_2017.apk out/home1.apk; python3 -I $R/edgelabel.py out/home1.apk out/launcher.apk
+put out/launcher.apk pad3/launcher.apk 0:0 644 system_file; for e in odex vdex; do put $R/../downloads/launcher.$e pad3/launcher.$e 0:0 644 system_file; done; python3 -I $R/oatsha.py out/launcher.apk $X/pad3/launcher.odex
 mkdir -p out/nl; python3 -I $R/nolookup.py s/system/system/lib64 out/nl; for f in out/nl/*.so; do put $f lib64/pad3/$(basename $f) 0:0 644 system_lib_file; done
 python3 -I $R/pwrapk.py s/product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk out/fwrro.apk; put out/fwrro.apk pad3/fwrro.apk 0:0 644 system_file
 # settings names only OnePlus libraries read; unregistered names made every program log a denied access

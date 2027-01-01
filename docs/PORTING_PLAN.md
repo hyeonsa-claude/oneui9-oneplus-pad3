@@ -248,3 +248,11 @@
 - 수정: `enginepatch.py`가 `libaudiopolicyenginedefault.so` 제외 목록(0xcfa0)의 BLE_HEADSET을 이미 목록에 있는 HEARING_AID로 바꿈
 - 확인: `build/audiotest/leroute.sh`(가상 이어폰, 무음)에서 usage 2가 스피커 -> 이어폰. `roletest.sh`에서 앱이 스피커를 고르면 스피커. 실제 디스코드 해제음은 사용자가 이어폰으로 들음
 - 설치본은 v1.7 이미지에 이 변경만 더해 만들었음. `build_ext.sh`에도 넣었지만 처음부터 다시 빌드해 보지는 않음
+
+## 엣지 패널의 앱 열기 선택 (2027-01-02, v1.9)
+- 증상: 엣지 패널에서 누른 앱이 항상 전체 화면으로 열림
+- 원인: 선택 대화상자(`AppsEdgeSettings`)에 팝업 행이 있지만 굿락 Home Up 값이 없으면 숨김. 저장(`split_view_by_tapping`)과 실행도 0/1만 처리
+- 수정: `edgepatch.py`가 팝업 행을 보이고 2를 저장, 실행하게 함. `edgelabel.py`가 메뉴와 행 이름을 런처에 이미 있는 문자열로 바꿈. dex가 바뀌므로 `dbg/dxl.sh`로 만든 odex, vdex를 함께 덮어씌움
+- 확인: `build/uitest/edgetest.sh`에서 0 = fullscreen, 1 = multi-window, 2 = freeform
+- 게이밍 허브: `AddGameItemTask`가 등록할 때 시스템 게임 목록에 없으면 itemType 1로 저장. 메인 카드는 0과 12만 보여 줌. 다시 추가하면 0으로 저장됨(`build/uitest/readd.sh`, `readd2.sh`)
+- 설치본은 v1.8 이미지에 이 변경만 더해 만들었음. `build_ext.sh`에도 넣었지만 처음부터 다시 빌드해 보지는 않음

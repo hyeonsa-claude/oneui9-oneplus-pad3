@@ -193,3 +193,9 @@ on early-init
     mount none /system_ext/lib64/pad3/libaudiohal@aidl.so /system/lib64/libaudiohal@aidl.so bind
     # call sounds stay on a connected LE Audio headset when the app has not picked a device
     mount none /system_ext/lib64/pad3/libaudiopolicyenginedefault.so /system/lib64/libaudiopolicyenginedefault.so bind
+
+# edge panel: the "open app" choice offers pop-up view without Good Lock
+on init
+    mount none /system_ext/pad3/launcher.apk /system/priv-app/TouchWizHome_2017/TouchWizHome_2017.apk bind
+    mount none /system_ext/pad3/launcher.odex /system/priv-app/TouchWizHome_2017/oat/arm64/TouchWizHome_2017.odex bind
+    mount none /system_ext/pad3/launcher.vdex /system/priv-app/TouchWizHome_2017/oat/arm64/TouchWizHome_2017.vdex bind
