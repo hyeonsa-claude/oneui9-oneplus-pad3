@@ -187,3 +187,7 @@ on post-fs-data
 # USB drives, mice and other USB devices: OnePlus keeps the port's host side off until its own settings switch is used, One UI has no such switch
 on property:sys.boot_completed=1
     write /sys/class/oplus_chg/usb/otg_switch 1
+
+# audio buffer sizes as the OnePlus audio HAL reports them (Samsung divided them by 8)
+on early-init
+    mount none /system_ext/lib64/pad3/libaudiohal@aidl.so /system/lib64/libaudiohal@aidl.so bind

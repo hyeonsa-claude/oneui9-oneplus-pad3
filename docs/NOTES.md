@@ -268,3 +268,5 @@ Samsung Pay, Knox, 보안 폴더, Samsung DeX, Widevine L1은 되는 것으로 �
 - `/system/bin` 파일을 bind로 바꿀 때는 해당 레이블에 init의 mounton 허용이 필요
 - `SET_ALARM` 인텐트는 알람을 바로 저장한다. 시험에 쓰지 말고, 끝낼 때 `dumpsys alarm | grep clockpackage.alarm.EXPLICIT`로 남은 알람이 없는지 확인한다
 - vendor를 바꾸면 삼성 vendor의 build.prop 값도 사라진다. 기본 소리 이름(`ro.config.*`)은 system_ext에 다시 넣는다
+- 소리 점검은 "경로가 있는지"로 끝내지 말 것. 앱이 받는 버퍼 크기와 실제로 재생된 프레임 수를 `dumpsys media.audio_flinger`로 본다. 무음 시험 도구는 `build/audiotest/`
+- 이미지에 쓰이는 코드가 정적으로 포함돼 있는지 먼저 볼 것(audioserver의 AudioFlinger)

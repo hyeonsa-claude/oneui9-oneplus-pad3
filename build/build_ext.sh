@@ -63,12 +63,14 @@ for n in ('libremotedisplay_wfd.so','libveframework.videoeditor.samsung.so'):
 P
 # flashlight: 5 steps in One UI, 4 in this flash
 python3 -I $R/torchpatch.py s/system/system/bin/cameraserver out/cameraserver; put out/cameraserver pad3/cameraserver 0:2000 755 cameraserver_exec
-python3 -I $R/asrvpatch.py s/system/system/bin/audioserver out/audioserver; put out/audioserver pad3/audioserver 0:2000 755 audioserver_exec
+python3 -I $R/asrvpatch.py s/system/system/bin/audioserver out/audioserver.1; python3 -I $R/standbypatch.py out/audioserver.1 out/audioserver; put out/audioserver pad3/audioserver 0:2000 755 audioserver_exec
+# buffer sizes as the OnePlus audio HAL reports them
+python3 -I $R/halpatch.py s/system/system/lib64/libaudiohal@aidl.so out/libaudiohal@aidl.so; put out/libaudiohal@aidl.so lib64/pad3/libaudiohal@aidl.so 0:0 644 system_lib_file
 mkdir -p out/nl; python3 -I $R/nolookup.py s/system/system/lib64 out/nl; for f in out/nl/*.so; do put $f lib64/pad3/$(basename $f) 0:0 644 system_lib_file; done
 python3 -I $R/pwrapk.py s/product/overlay/framework-res__gts9wifixx__auto_generated_rro_product.apk out/fwrro.apk; put out/fwrro.apk pad3/fwrro.apk 0:0 644 system_file
 # settings names only OnePlus libraries read; unregistered names made every program log a denied access
 PC=$X/etc/selinux/system_ext_property_contexts; sed -i '/^# pad3 names/,/^# pad3 names end/d' $PC; [ -z "$(tail -c1 $PC)" ] || echo >> $PC
-{ echo '# pad3 names'; for n in persist.sys.oplus.swordfish_zlib ro.oplus.vpp.wechatsr.enable ro.oplus.image.my_engineering.type ro.oplus.audio.aidl_volume ro.sys.engineering.pre ro.build.release_type persist.sys.assert.panic persist.camera.assert.panic vendor.dolby.dap.param.tee ro.pad3.chip; do ! grep -qE "^$n[[:space:]]" s/system/system/etc/selinux/plat_property_contexts o/vendor/etc/selinux/vendor_property_contexts || exit 1; echo "$n u:object_r:build_prop:s0 exact string"; done; echo '# pad3 names end'; } >> $PC
+{ echo '# pad3 names'; for n in persist.sys.oplus.swordfish_zlib ro.oplus.vpp.wechatsr.enable ro.oplus.image.my_engineering.type ro.oplus.audio.aidl_volume ro.sys.engineering.pre ro.build.release_type persist.sys.assert.panic persist.camera.assert.panic vendor.dolby.dap.param.tee vendor.dolby.mi.metadata.log ro.pad3.chip; do ! grep -qE "^$n[[:space:]]" s/system/system/etc/selinux/plat_property_contexts o/vendor/etc/selinux/vendor_property_contexts || exit 1; echo "$n u:object_r:build_prop:s0 exact string"; done; echo '# pad3 names end'; } >> $PC
 C=$X/etc/selinux/system_ext_sepolicy.cil
 python3 -I - $C $R/dbg/pad3.cil <<'P'
 import sys,re

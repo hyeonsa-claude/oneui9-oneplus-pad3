@@ -231,3 +231,13 @@
 - 수정: `build_ext.sh`가 기본 소리 이름 6개를 system_ext의 build.prop에 넣음. 켜진 뒤 시스템이 알람음을 Homecoming으로 채움
 - 업데이트로 설치하면 첫 부팅 때 알림음이 삼성 기본값(Spaceline)으로 한 번 바뀔 수 있음
 - 시험 규칙: `SET_ALARM`은 화면만 띄워도 알람을 저장함. 시험에 쓰지 말 것. 작업을 끝낼 때 `dumpsys alarm`에 시계 알람이 남지 않았는지 확인
+
+## 게임 무음과 이어폰 첫 소리 (2027-01-01, v1.7)
+- 증상: TFT가 스피커와 이어폰 모두에서 무음. 재생은 열지만 데이터를 하나도 넣지 않음
+- 원인: 삼성 `libaudiohal@aidl.so`는 HAL이 `l_uhq_buffer_scaling`에 답하지 않으면 버퍼 크기를 8로 나눔. OnePlus HAL은 이 질문을 모름. 저지연 출력이 192 대신 24, raw 출력이 144 대신 18 프레임으로 앱에 알려짐
+- 수정: `halpatch.py`가 나눗셈 2곳을 없앰. 수정 뒤 TFT가 소리를 내는 것을 사용자가 확인
+- 이어폰: 출력이 1초 만에 대기에 들어가고 LE Audio 이어폰은 깨어나는 데 0.7~1.1초. 삼성의 3초 보호는 A2DP에만 있음. `standbypatch.py`가 대기 시간을 3000ms로 고정
+- audioserver는 AudioFlinger를 정적으로 포함함. `libaudioflinger.so`를 고쳐도 효과가 없음(한 번 헛수고함)
+- `vendor.dolby.mi.metadata.log`를 등록해 돌비 재생 중 초당 약 187건의 거부 로그를 없앰
+- 설치본은 v1.6 이미지에 위 변경만 더해 만들었음. `build_ext.sh`에도 같은 변경을 넣었지만 처음부터 다시 빌드해 보지는 않음
+- 남은 확인: 수정 뒤 이어폰 타이핑, 영상, 연결 해제 후 스피커 복귀, 밤새 배터리
